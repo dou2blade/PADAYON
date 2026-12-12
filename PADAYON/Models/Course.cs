@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace PADAYON.Models;
 
 public class Course
