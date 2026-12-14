@@ -1,0 +1,50 @@
+@model List<PADAYON.Models.UserRoleViewModel>
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    var roles = new[] { "Student", "Registrar", "Admin" };
+}
+
+<h2>Admin Dashboard</h2>
+<p>Signed in as <strong>@User.Identity?.Name</strong></p>
+
+<h4 class="mt-4">Manage users</h4>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Email</th>
+            <th>Current role</th>
+            <th>Change role</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.Email</td>
+                <td>@user.Role</td>
+                <td>
+                    <form asp-action="ChangeRole" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="id" value="@user.Id" />
+                        <select name="role" class="form-select form-select-sm w-auto">
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r" selected="@(r == user.Role)">@r</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
