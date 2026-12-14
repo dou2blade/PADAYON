@@ -3,6 +3,21 @@
 }
 
 <div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+    <h1 class="display-4">PADAYON</h1>
+    <p>An Academic Application for Scheduling Program Tagging and Curriculum Modeling.</p>
+
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <p>Signed in as @User.Identity.Name</p>
+        <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">Go to dashboard</a>
+        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+            <button type="submit" class="btn btn-outline-secondary">Log out</button>
+        </form>
+    }
+    else
+    {
+        <a class="btn btn-primary" asp-controller="Account" asp-action="Login">Log in</a>
+        <a class="btn btn-outline-primary" asp-controller="Account" asp-action="Register">Sign up</a>
+    }
 </div>

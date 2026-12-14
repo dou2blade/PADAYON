@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h2>Dashboard</h2>
+<p>Signed in as <strong>@User.Identity?.Name</strong></p>
+<p>Role: @(User.IsInRole("Admin") ? "Admin" : User.IsInRole("Registrar") ? "Registrar" : User.IsInRole("Student") ? "Student" : "None")</p>
+
+<form asp-controller="Account" asp-action="Logout" method="post">
+    <button type="submit" class="btn btn-outline-secondary">Log out</button>
+</form>
