@@ -1,4 +1,7 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
-
-// Write your JavaScript code.
+﻿document.addEventListener('change', function (e) {
+    if (e.target.matches('[data-show-password]')) {
+        document.querySelectorAll('input[data-password]').forEach(function (input) {
+            input.type = e.target.checked ? 'text' : 'password';
+        });
+    }
+});

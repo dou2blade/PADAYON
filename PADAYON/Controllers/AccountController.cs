@@ -9,11 +9,11 @@ public class AccountController(
     SignInManager<ApplicationUser> signInManager) : Controller
 {
     [HttpGet]
-    public IActionResult Register() => View();
+    public IActionResult Signup() => View();
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(RegisterViewModel model)
+    public async Task<IActionResult> Signup(SignupViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
 
@@ -48,7 +48,7 @@ public class AccountController(
         if (!ModelState.IsValid) return View(model);
 
         var result = await signInManager.PasswordSignInAsync(
-            model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
+            model.Email, model.Password, isPersistent: false, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {

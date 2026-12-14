@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace PADAYON.Models;
 
-public class RegisterViewModel
+public class SignupViewModel
 {
     [Required(ErrorMessage = "Please enter your email.")]
     [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
