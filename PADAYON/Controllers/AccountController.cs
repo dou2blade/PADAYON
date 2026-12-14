@@ -28,7 +28,10 @@ public class AccountController(
         }
 
         foreach (var error in result.Errors)
+        {
+            if (error.Code == "DuplicateUserName") continue;
             ModelState.AddModelError(string.Empty, error.Description);
+        }
 
         return View(model);
     }
