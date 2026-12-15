@@ -1,5 +1,4 @@
-Get-Content .\Models\Course.csusing System.ComponentModel.DataAnnotations;
-
+using System.ComponentModel.DataAnnotations;
 namespace PADAYON.Models;
 
 public class Course
