@@ -60,10 +60,20 @@ public class AccountController(
             return RedirectToAction("Index", "Dashboard");
         }
 
-        ModelState.AddModelError(string.Empty,
-            result.IsLockedOut
-                ? "Account temporarily locked. Try again later."
-                : "Invalid email or password.");
+        if (result.IsLockedOut)
+        {
+            var lockedUser = await userManager.FindByEmailAsync(model.Email);
+            var disabled = lockedUser?.LockoutEnd > DateTimeOffset.UtcNow.AddYears(50);
+
+            ModelState.AddModelError(string.Empty, disabled
+                ? "This account has been disabled. Please contact your administrator."
+                : "Account temporarily locked. Try again later.");
+        }
+        else
+        {
+            ModelState.AddModelError(string.Empty, "Invalid email or password.");
+        }
+
         return View(model);
     }
 

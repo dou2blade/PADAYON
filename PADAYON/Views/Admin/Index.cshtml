@@ -23,7 +23,9 @@
         <tr>
             <th>Email</th>
             <th>Current role</th>
+            <th>Status</th>
             <th>Change role</th>
+            <th>Account</th>
         </tr>
     </thead>
     <tbody>
@@ -32,6 +34,16 @@
             <tr>
                 <td>@user.Email</td>
                 <td>@user.Role</td>
+                <td>
+                    @if (user.IsDisabled)
+                    {
+                        <span class="badge bg-danger">Disabled</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">Active</span>
+                    }
+                </td>
                 <td>
                     <form asp-action="ChangeRole" method="post" class="d-flex gap-2">
                         <input type="hidden" name="id" value="@user.Id" />
@@ -42,6 +54,14 @@
                             }
                         </select>
                         <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                    </form>
+                </td>
+                <td>
+                    <form asp-action="ToggleDisabled" method="post">
+                        <input type="hidden" name="id" value="@user.Id" />
+                        <button type="submit" class="btn btn-sm @(user.IsDisabled ? "btn-outline-success" : "btn-outline-danger")">
+                            @(user.IsDisabled ? "Enable" : "Disable")
+                        </button>
                     </form>
                 </td>
             </tr>

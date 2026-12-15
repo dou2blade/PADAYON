@@ -11,6 +11,9 @@ public class AdminController(UserManager<ApplicationUser> userManager) : Control
 {
     private static readonly string[] ValidRoles = { "Student", "Registrar", "Admin" };
 
+    private static bool IsDisabled(ApplicationUser u) =>
+        u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow.AddYears(50);
+
     public async Task<IActionResult> Index()
     {
         var users = await userManager.Users.OrderBy(u => u.Email).ToListAsync();
@@ -23,7 +26,8 @@ public class AdminController(UserManager<ApplicationUser> userManager) : Control
             {
                 Id = user.Id,
                 Email = user.Email ?? string.Empty,
-                Role = roles.FirstOrDefault() ?? "None"
+                Role = roles.FirstOrDefault() ?? "None",
+                IsDisabled = IsDisabled(user)
             });
         }
 
@@ -50,6 +54,35 @@ public class AdminController(UserManager<ApplicationUser> userManager) : Control
         await userManager.AddToRoleAsync(user, role);
 
         TempData["Message"] = $"{user.Email} is now {role}.";
+        return RedirectToAction(nameof(Index));
+    }
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleDisabled(string id)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user == null) return NotFound();
+
+        if (user.Id == userManager.GetUserId(User))
+        {
+            TempData["Error"] = "You cannot disable your own account.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (IsDisabled(user))
+        {
+            await userManager.SetLockoutEndDateAsync(user, null);
+            await userManager.ResetAccessFailedCountAsync(user);
+            TempData["Message"] = $"{user.Email} has been enabled.";
+        }
+        else
+        {
+            await userManager.SetLockoutEnabledAsync(user, true);
+            await userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+            await userManager.UpdateSecurityStampAsync(user);
+            TempData["Message"] = $"{user.Email} has been disabled.";
+        }
+
         return RedirectToAction(nameof(Index));
     }
 }

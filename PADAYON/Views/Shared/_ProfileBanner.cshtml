@@ -1,0 +1,21 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject PADAYON.Data.ApplicationDbContext Db
+@{
+    var controllerName = ViewContext.RouteData.Values["controller"]?.ToString();
+
+    if (User.Identity?.IsAuthenticated == true && controllerName != "Profile")
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var profile = await Db.UserProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId);
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Registrar");
+
+        if (profile == null || !profile.IsComplete(isStaff))
+        {
+            <div class="alert alert-warning">
+                Your profile is incomplete.
+                <a class="alert-link" asp-controller="Profile" asp-action="Index">Complete your profile</a>
+            </div>
+        }
+    }
+}

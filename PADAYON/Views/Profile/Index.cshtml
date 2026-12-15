@@ -1,0 +1,213 @@
+@model PADAYON.Models.ProfileViewModel
+@{
+    ViewData["Title"] = "Your profile";
+    var editing = Model.StartInEditMode;
+    var campuses = new SelectList(PADAYON.Models.ProfileOptions.Campuses);
+    var colleges = new SelectList(PADAYON.Models.ProfileOptions.Colleges);
+    var programs = new SelectList(PADAYON.Models.ProfileOptions.Programs);
+    var years = new SelectList(PADAYON.Models.ProfileOptions.YearLevelChoices);
+
+    string Show(string? v) => string.IsNullOrWhiteSpace(v) ? "—" : v;
+
+    var fullName = string.IsNullOrWhiteSpace(Model.LastName)
+        ? "—"
+        : $"{Model.LastName}, {Model.FirstName} {Model.MiddleName}".Trim();
+
+    var yearShown = Model.YearLevel == PADAYON.Models.ProfileOptions.OtherYear
+        ? Model.OtherYearLevel
+        : Model.YearLevel;
+}
+
+<h2>Your profile</h2>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@* ---------- Read-only view ---------- *@
+<div id="profile-view" class="@(editing ? "d-none" : "")">
+    <dl class="row">
+        <dt class="col-sm-4">Name</dt>
+        <dd class="col-sm-8">@fullName</dd>
+
+        @if (Model.IsStudent)
+        {
+            <dt class="col-sm-4">Student number</dt>
+            <dd class="col-sm-8">@Show(Model.StudentNumber)</dd>
+
+            <dt class="col-sm-4">Campus</dt>
+            <dd class="col-sm-8">@Show(Model.Campus)</dd>
+
+            <dt class="col-sm-4">College</dt>
+            <dd class="col-sm-8">@Show(Model.College)</dd>
+
+            <dt class="col-sm-4">Program</dt>
+            <dd class="col-sm-8">@Show(Model.Program)</dd>
+
+            <dt class="col-sm-4">Year level</dt>
+            <dd class="col-sm-8">@Show(yearShown)</dd>
+
+            <dt class="col-sm-4">Student status</dt>
+            <dd class="col-sm-8 text-muted">Not yet available</dd>
+
+            <dt class="col-sm-4">Latin honors eligibility</dt>
+            <dd class="col-sm-8 text-muted">Not yet available</dd>
+        }
+        else
+        {
+            <dt class="col-sm-4">PUP employee number</dt>
+            <dd class="col-sm-8">@Show(Model.EmployeeNumber)</dd>
+        }
+
+        <dt class="col-sm-4">Phone number</dt>
+        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : "+63" + Model.PhoneNumber)</dd>
+
+        <dt class="col-sm-4">Email</dt>
+        <dd class="col-sm-8">@Model.Email</dd>
+
+        @if (Model.UpdatedAt != null)
+        {
+            <dt class="col-sm-4">Last updated</dt>
+            <dd class="col-sm-8 text-muted">@Model.UpdatedAt.Value.ToString("MMM d, yyyy h:mm tt")</dd>
+        }
+    </dl>
+
+    <button type="button" class="btn btn-primary" data-profile-edit>Edit profile</button>
+</div>
+
+@* ---------- Edit form ---------- *@
+<div id="profile-edit" class="@(editing ? "" : "d-none")">
+    <form asp-controller="Profile" asp-action="Save" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="LastName" class="form-label"></label>
+                <input asp-for="LastName" class="form-control" />
+                <span asp-validation-for="LastName" class="text-danger"></span>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="FirstName" class="form-label"></label>
+                <input asp-for="FirstName" class="form-control" />
+                <span asp-validation-for="FirstName" class="text-danger"></span>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="MiddleName" class="form-label"></label>
+                <input asp-for="MiddleName" class="form-control" />
+                <span asp-validation-for="MiddleName" class="text-danger"></span>
+            </div>
+        </div>
+
+        @if (Model.IsStudent)
+        {
+            <div class="mb-3">
+                <label asp-for="StudentNumber" class="form-label"></label>
+                <input asp-for="StudentNumber" class="form-control" />
+                <span asp-validation-for="StudentNumber" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Campus" class="form-label"></label>
+                <select asp-for="Campus" asp-items="campuses" class="form-select">
+                    <option value="">-- Select --</option>
+                </select>
+                <span asp-validation-for="Campus" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="College" class="form-label"></label>
+                <select asp-for="College" asp-items="colleges" class="form-select">
+                    <option value="">-- Select --</option>
+                </select>
+                <span asp-validation-for="College" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Program" class="form-label"></label>
+                <select asp-for="Program" asp-items="programs" class="form-select">
+                    <option value="">-- Select --</option>
+                </select>
+                <span asp-validation-for="Program" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="YearLevel" class="form-label"></label>
+                <select asp-for="YearLevel" asp-items="years" class="form-select">
+                    <option value="">-- Select --</option>
+                </select>
+                <span asp-validation-for="YearLevel" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3 d-none" id="otherYearBox">
+                <label asp-for="OtherYearLevel" class="form-label"></label>
+                <input asp-for="OtherYearLevel" class="form-control" placeholder="For example, 5th year" />
+                <span asp-validation-for="OtherYearLevel" class="text-danger"></span>
+            </div>
+        }
+        else
+        {
+            <div class="mb-3">
+                <label asp-for="EmployeeNumber" class="form-label"></label>
+                <input asp-for="EmployeeNumber" class="form-control" />
+                <span asp-validation-for="EmployeeNumber" class="text-danger"></span>
+            </div>
+        }
+
+        <div class="mb-3">
+            <label asp-for="PhoneNumber" class="form-label"></label>
+            <div class="input-group">
+                <span class="input-group-text">+63</span>
+                <input asp-for="PhoneNumber" class="form-control" placeholder="9XXXXXXXXX" maxlength="10" inputmode="numeric" />
+            </div>
+            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input class="form-control" value="@Model.Email" disabled />
+            <div class="form-text">Your email comes from your account and can't be changed here.</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save</button>
+        @if (Model.HasProfile)
+        {
+            <a class="btn btn-outline-secondary" asp-controller="Profile" asp-action="Index">Cancel</a>
+        }
+    </form>
+</div>
+
+<hr class="my-4" />
+
+<div class="d-flex flex-wrap gap-2">
+    <form asp-controller="Account" asp-action="Logout" method="post">
+        <button type="submit" class="btn btn-outline-secondary">Log out</button>
+    </form>
+    <button type="button" class="btn btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#deletePanel">
+        Delete my account
+    </button>
+</div>
+
+<div class="collapse mt-3" id="deletePanel">
+    <div class="card border-danger">
+        <div class="card-body">
+            <h5 class="card-title text-danger">Delete your account</h5>
+            <p>This permanently deletes your account and profile. It cannot be undone.</p>
+            <form asp-controller="Profile" asp-action="DeleteAccount" method="post">
+                <div class="mb-3">
+                    <label for="deletePassword" class="form-label">Enter your password to confirm</label>
+                    <input type="password" id="deletePassword" name="password" class="form-control" autocomplete="current-password" />
+                </div>
+                <button type="submit" class="btn btn-danger">Permanently delete</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
