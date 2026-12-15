@@ -11,6 +11,8 @@
 </p>
 <table class="table">
     <thead>
+        <th>@Html.DisplayNameFor(model => model.ProgramCode)</th>
+        <th>@Html.DisplayNameFor(model => model.CourseCode)</th>
         <tr>
             <th>
                 @Html.DisplayNameFor(model => model.Title)
@@ -30,6 +32,8 @@
     <tbody>
 @foreach (var item in Model) {
         <tr>
+            <td>@Html.DisplayFor(modelItem => item.ProgramCode)</td>
+            <td>@Html.DisplayFor(modelItem => item.CourseCode)</td>
             <td>
                 @Html.DisplayFor(modelItem => item.Title)
             </td>
@@ -43,9 +47,17 @@
                 @Html.DisplayFor(modelItem => item.Term)
             </td>
             <td>
-                @Html.ActionLink("Edit", "Edit", new { /* id=item.PrimaryKey */ }) |
-                @Html.ActionLink("Details", "Details", new { /* id=item.PrimaryKey */ }) |
-                @Html.ActionLink("Delete", "Delete", new { /* id=item.PrimaryKey */ })
+                <a asp-action="Edit"
+                asp-route-programCode="@item.ProgramCode"
+                asp-route-courseCode="@item.CourseCode">Edit</a> |
+
+                <a asp-action="Details"
+                asp-route-programCode="@item.ProgramCode"
+                asp-route-courseCode="@item.CourseCode">Details</a> |
+
+                <a asp-action="Delete"
+                asp-route-programCode="@item.ProgramCode"
+                asp-route-courseCode="@item.CourseCode">Delete</a>
             </td>
         </tr>
 }

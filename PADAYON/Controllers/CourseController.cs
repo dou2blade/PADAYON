@@ -19,22 +19,18 @@ namespace PADAYON.Controllers
             _context = context;
         }
 
-        // GET: Course
         public async Task<IActionResult> Index()
         {
             return View(await _context.Courses.ToListAsync());
         }
 
-        // GET: Course/Details/5
-        public async Task<IActionResult> Details(string id)
+        public async Task<IActionResult> Details(string programCode, string courseCode)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
             var course = await _context.Courses
-                .FirstOrDefaultAsync(m => m.ProgramCode == id);
+                .FirstOrDefaultAsync(c =>
+                    c.ProgramCode == programCode &&
+                    c.CourseCode == courseCode);
+
             if (course == null)
             {
                 return NotFound();
@@ -43,89 +39,86 @@ namespace PADAYON.Controllers
             return View(course);
         }
 
-        // GET: Course/Create
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Course/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("ProgramCode,CourseCode,Title,Units,Classification,Term")] Course course)
+        public async Task<IActionResult> Create(
+            [Bind("ProgramCode,CourseCode,Title,Units,Classification,Term")]
+            Course course)
         {
             if (ModelState.IsValid)
             {
                 _context.Add(course);
                 await _context.SaveChangesAsync();
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(course);
         }
 
-        // GET: Course/Edit/5
-        public async Task<IActionResult> Edit(string id)
+        public async Task<IActionResult> Edit(string programCode, string courseCode)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            var course = await _context.Courses
+                .FindAsync(programCode, courseCode);
 
-            var course = await _context.Courses.FindAsync(id);
             if (course == null)
             {
                 return NotFound();
             }
+
             return View(course);
         }
 
-        // POST: Course/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, [Bind("ProgramCode,CourseCode,Title,Units,Classification,Term")] Course course)
+        public async Task<IActionResult> Edit(
+            string programCode,
+            string courseCode,
+            [Bind("ProgramCode,CourseCode,Title,Units,Classification,Term")]
+            Course course)
         {
-            if (id != course.ProgramCode)
+            if (programCode != course.ProgramCode ||
+                courseCode != course.CourseCode)
             {
                 return NotFound();
             }
 
             if (ModelState.IsValid)
             {
-                try
+                var existingCourse = await _context.Courses
+                    .FindAsync(programCode, courseCode);
+
+                if (existingCourse == null)
                 {
-                    _context.Update(course);
-                    await _context.SaveChangesAsync();
+                    return NotFound();
                 }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!CourseExists(course.ProgramCode))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
+
+                existingCourse.Title = course.Title;
+                existingCourse.Units = course.Units;
+                existingCourse.Classification = course.Classification;
+                existingCourse.Term = course.Term;
+
+                await _context.SaveChangesAsync();
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(course);
         }
 
-        // GET: Course/Delete/5
-        public async Task<IActionResult> Delete(string id)
+        // GET: Course/Delete
+        public async Task<IActionResult> Delete(string programCode, string courseCode)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
             var course = await _context.Courses
-                .FirstOrDefaultAsync(m => m.ProgramCode == id);
+                .FirstOrDefaultAsync(c =>
+                    c.ProgramCode == programCode &&
+                    c.CourseCode == courseCode);
+
             if (course == null)
             {
                 return NotFound();
@@ -134,24 +127,22 @@ namespace PADAYON.Controllers
             return View(course);
         }
 
-        // POST: Course/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(string id)
+        public async Task<IActionResult> DeleteConfirmed(
+            string programCode,
+            string courseCode)
         {
-            var course = await _context.Courses.FindAsync(id);
+            var course = await _context.Courses
+                .FindAsync(programCode, courseCode);
+
             if (course != null)
             {
                 _context.Courses.Remove(course);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
-        }
-
-        private bool CourseExists(string id)
-        {
-            return _context.Courses.Any(e => e.ProgramCode == id);
         }
     }
 }
