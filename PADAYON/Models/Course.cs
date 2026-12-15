@@ -20,6 +20,6 @@ public class Course
     public string Classification { get; set; } = string.Empty;
 
     [Required]
-    [Range(0, 7, ErrorMessage = "Term must be between 0 and 7.")]
+    [Range(1, 8, ErrorMessage = "Term must be between 1 and 8.")]
     public int Term { get; set; }
 }

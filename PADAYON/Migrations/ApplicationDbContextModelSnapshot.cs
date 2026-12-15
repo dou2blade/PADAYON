@@ -47,6 +47,42 @@ namespace PADAYON.Migrations
 
                     b.ToTable("Courses");
                 });
+
+            modelBuilder.Entity("PADAYON.Models.CoursePrerequisite", b =>
+                {
+                    b.Property<string>("ProgramCode")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CourseCode")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("PrerequisiteProgramCode")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("PrerequisiteCourseCode")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("ProgramCode", "CourseCode", "PrerequisiteProgramCode", "PrerequisiteCourseCode");
+
+                    b.HasIndex("PrerequisiteProgramCode", "PrerequisiteCourseCode");
+
+                    b.ToTable("CoursePrerequisites");
+                });
+
+            modelBuilder.Entity("PADAYON.Models.CoursePrerequisite", b =>
+                {
+                    b.HasOne("PADAYON.Models.Course", null)
+                        .WithMany()
+                        .HasForeignKey("PrerequisiteProgramCode", "PrerequisiteCourseCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PADAYON.Models.Course", null)
+                        .WithMany()
+                        .HasForeignKey("ProgramCode", "CourseCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }
