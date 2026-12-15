@@ -1,0 +1,143 @@
+@{ ViewData["Title"] = "Dashboard"; }
+
+<div style="display: flex; gap: 24px;">
+    <div style="flex: 3;">
+        <h1>WELCOME BACK <span id="dashFullName"></span>!</h1>
+        <h2 id="dashProgram">BSCS</h2>
+        <p id="dashProgramFull">Bachelor of Science in Computer Science</p>
+
+        <!-- Summary Cards -->
+        <div style="display: flex; gap: 16px; margin-bottom: 24px;">
+            <fieldset style="flex: 1;">
+                <legend><strong>Student Info</strong> (Basic Information)</legend>
+                <p>Inst: <span id="dashCampus"></span></p>
+                <p>No: <span id="dashStudentNo"></span></p>
+                <p>Yr: <span id="dashYearBlock"></span></p>
+                <p>Start: <span id="dashStartDate"></span></p>
+                <p>Type: <strong id="dashStudentType"></strong></p>
+            </fieldset>
+
+            <fieldset style="flex: 1;">
+                <legend><strong>Courses</strong></legend>
+                <p>Sem: 2nd | Hrs. rendered: <span id="dashHours">150.3</span></p>
+                <ul id="dashBriefCourses"></ul>
+            </fieldset>
+
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
+                <fieldset style="flex: 1;">
+                    <legend><strong>Standing</strong></legend>
+                    <p id="dashStatus"></p>
+                </fieldset>
+                <fieldset>
+                    <legend>Candidate for</legend>
+                    <strong id="dashHonors"></strong>
+                </fieldset>
+            </div>
+        </div>
+
+        <!-- Curriculum & Tree Link -->
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>Curriculum</h2>
+            <a id="openTreeLink" href="/Curriculum/Builder"><strong>Open Full Prerequisite Tree →</strong></a>
+        </div>
+        <div id="dashCurriculumList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+    </div>
+
+    <!-- Right Widgets -->
+    <aside style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+        <fieldset>
+            <legend><strong>School Calendar</strong></legend>
+            <div style="display: flex; justify-content: space-between;">
+                <button type="button" onclick="changeMonth(-1)"><</button>
+                <strong id="calMonthLabel">June 2026</strong>
+                <button type="button" onclick="changeMonth(1)">></button>
+            </div>
+            <table border="1" style="width: 100%; text-align: center; margin-top: 8px;">
+                <thead><tr><th>S</th><th>M</th><th>T</th><th>W</th><th>T</th><th>F</th><th>S</th></tr></thead>
+                <tbody id="calBody"></tbody>
+            </table>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>Announcements</strong></legend>
+            <ul id="dashAnnouncements" style="padding-left: 16px;"></ul>
+        </fieldset>
+    </aside>
+</div>
+
+@section Scripts {
+<script>
+    const currentStudent = MockApp.requireRole('student');
+    if (!currentStudent) throw new Error('Unauthorized');
+
+    let currentMonth = 5;
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+    function renderCalendar() {
+        document.getElementById('calMonthLabel').textContent = `${months[currentMonth]} 2026`;
+        const firstDay = new Date(2026, currentMonth, 1).getDay();
+        const daysInMonth = new Date(2026, currentMonth + 1, 0).getDate();
+        let html = '<tr>';
+        for (let i = 0; i < firstDay; i++) html += '<td></td>';
+        for (let d = 1; d <= daysInMonth; d++) {
+            if ((firstDay + d - 1) % 7 === 0 && d !== 1) html += '</tr><tr>';
+            html += `<td>${d}</td>`;
+        }
+        html += '</tr>';
+        document.getElementById('calBody').innerHTML = html;
+    }
+
+    function changeMonth(delta) {
+        currentMonth = (currentMonth + delta + 12) % 12;
+        renderCalendar();
+    }
+
+    function initDashboard() {
+        const state = MockApp.getState();
+        const user = MockApp.getActiveUser(state);
+        const activeMap = state.maps.find(m => m.assignedStudentEmail === user.email && m.active)
+            || state.maps.find(m => m.assignedStudentEmail === user.email)
+            || state.maps[0];
+
+        document.getElementById('dashFullName').textContent = MockApp.formatFullName(user);
+        document.getElementById('dashProgram').textContent = user.program;
+        document.getElementById('dashProgramFull').textContent = user.program === 'BSIT'
+            ? 'Bachelor of Science in Information Technology'
+            : 'Bachelor of Science in Computer Science';
+        document.getElementById('dashCampus').textContent = user.campus;
+        document.getElementById('dashStudentNo').textContent = user.studentNumber;
+        document.getElementById('dashYearBlock').textContent = `${user.yearLevel} | Block: ${user.block}`;
+        document.getElementById('dashStartDate').textContent = user.startDate;
+        document.getElementById('dashStudentType').textContent = user.isTransferee ? 'Transferee' : 'Regular';
+        document.getElementById('dashStatus').textContent = user.academicStatus;
+        document.getElementById('dashHonors').textContent = user.honorsStanding;
+
+        if (activeMap) {
+            document.getElementById('openTreeLink').href = `/Curriculum/Builder?id=${activeMap.id}`;
+        }
+
+        const courses = activeMap ? activeMap.courses : [];
+        document.getElementById('dashBriefCourses').innerHTML = courses.slice(0, 2)
+            .map(c => `<li>${c.code} - ${c.name}</li>`).join('');
+
+        document.getElementById('dashCurriculumList').innerHTML = courses.map(c => {
+            const evalRes = MockApp.evaluateCourseNode(user, c, courses);
+            return `
+                <div style="border: 1px solid #999; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong>${c.name}</strong><br />
+                        <small>${c.code} • Units: ${Number(c.lec) + Number(c.lab)}.0 (${c.lab} LAB, ${c.lec} LEC) • Prereq: ${c.prereq || 'None'}</small><br />
+                        <small><em>${evalRes.reason}</em></small>
+                    </div>
+                    <div><strong>[${evalRes.status}]</strong></div>
+                </div>
+            `;
+        }).join('');
+
+        document.getElementById('dashAnnouncements').innerHTML = state.announcements.map(a => `<li>${a}</li>`).join('');
+        renderCalendar();
+    }
+
+    initDashboard();
+</script>
+}

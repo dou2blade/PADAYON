@@ -1,0 +1,72 @@
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Student Login - PADAYON</title></head>
+<body>
+    <div style="display: flex; min-height: 100vh;">
+        <section style="flex: 1; border-right: 1px solid #999; padding: 32px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <div><strong>[PADAYON LOGO]</strong></div>
+                <nav style="margin-top: 24px;">
+                    <a href="/Account/Login"><strong>STUDENT LOGIN</strong></a> |
+                    <a href="/Account/Register">STUDENT SIGN-UP</a>
+                </nav>
+            </div>
+            <div>
+                <p>Staff or Faculty? <a href="/Account/AdminLogin"><strong>Go to Registrar / Admin Login →</strong></a></p>
+            </div>
+        </section>
+
+        <section style="flex: 1; padding: 32px;">
+            <div style="text-align: right;"><strong>[PADAYON]</strong></div>
+            <h1>WELCOME BACK~</h1>
+            <p>Login to your <strong>Student</strong> account</p>
+
+            <div id="loginError" style="color: red; margin-bottom: 12px;"></div>
+
+            <form onsubmit="handleStudentLogin(event)">
+                <div>
+                    <label for="Email">Student Email</label><br />
+                    <input type="email" id="Email" placeholder="Enter your student email" required />
+                </div><br />
+                <div>
+                    <label for="Password">Password</label><br />
+                    <input type="password" id="Password" placeholder="Enter your password" required />
+                </div><br />
+                <div>
+                    <a href="#" onclick="alert('Use one of the seeded student accounts below or register a new one.'); return false;">Forgot password?</a>
+                </div><br />
+                <button type="submit">SIGN-IN AS STUDENT</button>
+            </form>
+
+            <p>Don't have a student account yet? <a href="/Account/Register">Sign-up</a></p>
+
+            <hr />
+            <fieldset>
+                <legend><strong>Mock Student Accounts (For Testing)</strong></legend>
+                <ul id="studentSeedList" style="padding-left: 18px; margin: 8px 0;"></ul>
+            </fieldset>
+        </section>
+    </div>
+
+    <script src="~/js/mock-app.js"></script>
+    <script>
+        function handleStudentLogin(e) {
+            e.preventDefault();
+            const res = MockApp.loginStudent(
+                document.getElementById('Email').value,
+                document.getElementById('Password').value
+            );
+            if (!res.ok) document.getElementById('loginError').textContent = res.message;
+        }
+
+        const students = MockApp.getState().accounts.filter(a => a.role === 'student');
+        document.getElementById('studentSeedList').innerHTML = students.map(s => `
+            <li>
+                <strong>${s.email}</strong> / <code>${s.password}</code> (${MockApp.formatFullName(s)} - ${s.studentNumber})
+                <button type="button" onclick="document.getElementById('Email').value='${s.email}'; document.getElementById('Password').value='${s.password}';">Use</button>
+            </li>
+        `).join('');
+    </script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+@{ ViewData["Title"] = "Course Maps"; }
+
+<div style="display: flex; gap: 24px;">
+    <div style="flex: 3;">
+        <h1 id="mapsPageTitle">COURSE MAPS</h1>
+        <h2 id="mapsPageSubtitle">Curriculum Overview</h2>
+        <p id="mapsPageDesc">View your assigned curriculum map and course prerequisites</p>
+
+        <h3>Maps</h3>
+        <div id="recentMapsGrid" style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 24px;"></div>
+
+        <h3>Records</h3>
+        <table border="1" style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr>
+                    <th>Active</th>
+                    <th>Program</th>
+                    <th>Assigned Student</th>
+                    <th>School Year / Sem</th>
+                    <th id="actionColHeader">Action</th>
+                </tr>
+            </thead>
+            <tbody id="previousRecordsBody"></tbody>
+        </table>
+    </div>
+
+    <aside style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+        <fieldset>
+            <legend><strong>School Calendar</strong></legend>
+            <p>June 2026</p>
+        </fieldset>
+        <fieldset>
+            <legend><strong>Announcements</strong></legend>
+            <ul id="mapsAnnouncements" style="padding-left: 16px;"></ul>
+        </fieldset>
+    </aside>
+</div>
+
+<!-- REGISTRAR-ONLY: Create Curriculum Modal -->
+<dialog id="newCurriculumModal">
+    <form onsubmit="submitNewMap(event)">
+        <h2>Make a new curriculum?</h2>
+        <div>
+            <label>Assign to Student</label><br />
+            <select id="mStudentSelect" required style="width: 100%;"></select>
+        </div><br />
+        <div>
+            <label>Institutions</label><br />
+            <select id="mInstitution" style="width: 100%;">
+                <option value="PUP Manila">PUP Manila</option>
+                <option value="PUP Quezon City">PUP Quezon City</option>
+            </select>
+        </div><br />
+        <div>
+            <label>Program</label><br />
+            <select id="mProgram" style="width: 100%;">
+                <option value="BSCS">BSCS</option>
+                <option value="BSIT">BSIT</option>
+            </select>
+        </div><br />
+        <div>
+            <label>Semester</label><br />
+            <select id="mSemester" style="width: 100%;">
+                <option value="1st Semester">1st Semester</option>
+                <option value="2nd Semester">2nd Semester</option>
+            </select>
+        </div><br />
+        <p><strong>Choose Curriculum Generation</strong></p>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <button type="submit" onclick="window._genMode='Suggested'">Generate w/ suggested curriculum</button>
+            <button type="submit" onclick="window._genMode='Empty'">Generate an empty curriculum</button>
+            <button type="button" onclick="document.getElementById('newCurriculumModal').close()">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+<script>
+    const currentUser = MockApp.requireRole(null); // Allows both student (read-only) and admin (create/edit)
+    if (!currentUser) throw new Error('Not authenticated');
+    const isAdmin = currentUser.role === 'admin';
+
+    function renderMapsPage() {
+        const state = MockApp.getState();
+
+        if (isAdmin) {
+            document.getElementById('mapsPageTitle').textContent = 'PROGRAM BUILDER Courses';
+            document.getElementById('mapsPageSubtitle').textContent = 'Create New Map';
+            document.getElementById('mapsPageDesc').textContent = 'Configure student programs and course prerequisites';
+        } else {
+            document.getElementById('mapsPageTitle').textContent = 'MY MAPS';
+            document.getElementById('mapsPageSubtitle').textContent = 'Assigned Curriculum Maps';
+            document.getElementById('mapsPageDesc').textContent = 'View your curriculum roadmap created by the Registrar';
+        }
+
+        // Registrar sees all maps; Student sees maps assigned to them (or general maps)
+        const visibleMaps = isAdmin
+            ? state.maps
+            : state.maps.filter(m => !m.assignedStudentEmail || m.assignedStudentEmail === currentUser.email);
+
+        // Registrar gets the "+" creation tile; Students do not
+        let cardsHtml = isAdmin
+            ? `<button type="button" onclick="openNewMapModal()" style="width: 140px; height: 140px; font-size: 28px;">+</button>`
+            : '';
+
+        visibleMaps.forEach(m => {
+            cardsHtml += `
+                <div style="border: 1px solid #999; padding: 12px; width: 160px;">
+                    <small>${m.status} ${m.active ? '(Active)' : ''}</small>
+                    <h4>${m.program}</h4>
+                    <p><small>${m.assignedStudentName || ''}</small><br />SY: ${m.sy} | Sem: ${m.sem}</p>
+                    <a href="/Curriculum/Builder?id=${m.id}">${isAdmin ? 'EDIT IN BUILDER' : 'VIEW MAP'}</a>
+                </div>
+            `;
+        });
+        document.getElementById('recentMapsGrid').innerHTML = cardsHtml || '<p>No curriculum maps assigned yet.</p>';
+
+        // Records Table
+        document.getElementById('previousRecordsBody').innerHTML = visibleMaps.map(m => {
+            const totalUnits = m.courses.reduce((sum, c) => sum + Number(c.lec || 0) + Number(c.lab || 0), 0);
+            const actionCell = isAdmin
+                ? `<a href="/Curriculum/Builder?id=${m.id}">Edit</a> | <button type="button" onclick="MockApp.deleteMap('${m.id}'); renderMapsPage();">Delete</button>`
+                : `<a href="/Curriculum/Builder?id=${m.id}">View</a>`;
+
+            return `
+                <tr>
+                    <td style="text-align:center;"><input type="radio" name="activeMap" ${m.active ? 'checked' : ''} onchange="MockApp.setActiveMap('${m.id}'); renderMapsPage();" /></td>
+                    <td><strong>${m.fullName}</strong><br /><small>Total Units: ${totalUnits}</small></td>
+                    <td>${m.assignedStudentName || 'N/A'}<br /><small>${m.assignedStudentNo || ''}</small></td>
+                    <td>SY: ${m.sy} | Sem: ${m.sem}</td>
+                    <td>${actionCell}</td>
+                </tr>
+            `;
+        }).join('');
+
+        document.getElementById('mapsAnnouncements').innerHTML = state.announcements.map(a => `<li>${a}</li>`).join('');
+    }
+
+    function openNewMapModal() {
+        if (!isAdmin) return;
+        const students = MockApp.getState().accounts.filter(a => a.role === 'student');
+        document.getElementById('mStudentSelect').innerHTML = students.map(s =>
+            `<option value="${s.email}">${MockApp.formatFullName(s)} (${s.studentNumber})</option>`
+        ).join('');
+        document.getElementById('newCurriculumModal').showModal();
+    }
+
+    function submitNewMap(e) {
+        e.preventDefault();
+        MockApp.createMap({
+            studentEmail: document.getElementById('mStudentSelect').value,
+            program: document.getElementById('mProgram').value,
+            semester: document.getElementById('mSemester').value,
+            mode: window._genMode || 'Suggested'
+        });
+    }
+
+    renderMapsPage();
+</script>
+}

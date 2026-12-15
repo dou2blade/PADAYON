@@ -1,0 +1,110 @@
+@{ ViewData["Title"] = "Registrar / Admin Dashboard"; }
+
+<h1>REGISTRAR & ADMIN PORTAL</h1>
+<p id="adminWelcome"></p>
+<p><a href="/Curriculum/MyMaps"><strong>→ Go to Course Map Hub & Tree Builder</strong></a></p>
+<hr />
+
+<!-- Scenario 1 & Scenario 2: Registrar Student Subject Crediting & Failed Subject Tagging -->
+<h2>Student Subject Records & Transferee Crediting</h2>
+<div style="margin-bottom: 16px;">
+    <label for="regStudentSelect"><strong>Select Student:</strong></label>
+    <select id="regStudentSelect" onchange="renderStudentSubjectTable()"></select>
+    <label style="margin-left: 16px;">
+        <input type="checkbox" id="regTransfereeCheckbox" onchange="toggleTransferee()" />
+        <strong>Tag as Transferee Student</strong>
+    </label>
+    <span id="regStudentSummary" style="margin-left: 16px;"></span>
+</div>
+
+<table border="1" style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
+    <thead>
+        <tr>
+            <th>Semester</th>
+            <th>Course Code</th>
+            <th>Subject Name</th>
+            <th>Prerequisite</th>
+            <th>Current Record</th>
+            <th>Set Status (Registrar Action)</th>
+        </tr>
+    </thead>
+    <tbody id="regSubjectsBody"></tbody>
+</table>
+
+@section Scripts {
+<script>
+    const adminUser = MockApp.requireRole('admin');
+    if (!adminUser) throw new Error('Unauthorized');
+
+    function initRegistrar() {
+        const state = MockApp.getState();
+        document.getElementById('adminWelcome').textContent = `Logged in as: ${MockApp.formatFullName(adminUser)} (${adminUser.department})`;
+
+        const students = state.accounts.filter(a => a.role === 'student');
+        const sel = document.getElementById('regStudentSelect');
+        sel.innerHTML = students.map(s =>
+            `<option value="${s.email}">${MockApp.formatFullName(s)} (${s.studentNumber})</option>`
+        ).join('');
+
+        renderStudentSubjectTable();
+    }
+
+    function getSelectedStudent() {
+        const email = document.getElementById('regStudentSelect').value;
+        return MockApp.getState().accounts.find(a => a.email === email);
+    }
+
+    function toggleTransferee() {
+        const student = getSelectedStudent();
+        if (!student) return;
+        const checked = document.getElementById('regTransfereeCheckbox').checked;
+        MockApp.setStudentTransfereeStatus(student.email, checked);
+        renderStudentSubjectTable();
+    }
+
+    function renderStudentSubjectTable() {
+        const state = MockApp.getState();
+        const student = getSelectedStudent();
+        if (!student) return;
+
+        document.getElementById('regTransfereeCheckbox').checked = Boolean(student.isTransferee);
+        document.getElementById('regStudentSummary').textContent =
+            `Program: ${student.program} | Type: ${student.isTransferee ? 'Transferee' : 'Regular'}`;
+
+        // Collect courses from assigned map or fallback to first map
+        const map = state.maps.find(m => m.assignedStudentEmail === student.email) || state.maps[0];
+        const courses = map ? map.courses : [];
+        const passedSet = new Set((student.passedCourseCodes || []).map(c => c.toUpperCase()));
+        const failedSet = new Set((student.failedCourseCodes || []).map(c => c.toUpperCase()));
+
+        document.getElementById('regSubjectsBody').innerHTML = courses.map(c => {
+            const upper = c.code.toUpperCase();
+            let currentStatus = 'UNTAKEN';
+            if (passedSet.has(upper)) currentStatus = student.isTransferee ? 'PASSED (CREDITED)' : 'PASSED';
+            if (failedSet.has(upper)) currentStatus = 'FAILED';
+
+            return `
+                <tr>
+                    <td>${c.semester}</td>
+                    <td><strong>${c.code}</strong></td>
+                    <td>${c.name}</td>
+                    <td>${c.prereq || 'None'}</td>
+                    <td><strong>${currentStatus}</strong></td>
+                    <td>
+                        <button type="button" onclick="setCourseRecord('${student.email}', '${c.code}', 'passed')">Mark PASSED</button>
+                        <button type="button" onclick="setCourseRecord('${student.email}', '${c.code}', 'failed')">Mark FAILED</button>
+                        <button type="button" onclick="setCourseRecord('${student.email}', '${c.code}', 'none')">Clear</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function setCourseRecord(email, code, status) {
+        MockApp.setStudentCourseStatus(email, code, status);
+        renderStudentSubjectTable();
+    }
+
+    initRegistrar();
+</script>
+}

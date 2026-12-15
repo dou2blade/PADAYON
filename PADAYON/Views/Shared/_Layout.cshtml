@@ -1,0 +1,82 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - PADAYON</title>
+</head>
+<body>
+    <div style="display: flex; min-height: 100vh;">
+        <aside id="sidebar" style="width: 240px; border-right: 1px solid #999; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <div>
+                    <strong>PADAYON</strong><br />
+                    <small id="roleBadge">[Role]</small>
+                </div>
+                <hr />
+                <nav>
+                    <ul id="sidebarNav" style="list-style: none; padding: 0; line-height: 2;"></ul>
+                </nav>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button type="button" onclick="MockApp.logout()">LOGOUT</button>
+                <button type="button" onclick="MockApp.resetDemoData()"><small>Reset Mock Data</small></button>
+            </div>
+        </aside>
+
+        <div style="flex: 1; display: flex; flex-direction: column;">
+            <header style="border-bottom: 1px solid #999; padding: 12px 24px; display: flex; justify-content: flex-end; gap: 16px; align-items: center;">
+                <button type="button" onclick="alert('Announcements:\n- ' + MockApp.getState().announcements.join('\n- '))">Notifications</button>
+                <a href="/Account/Profile">Profile</a>
+                <button type="button" onclick="toggleSidebar()">Menu</button>
+                <span><strong>[PADAYON LOGO]</strong></span>
+            </header>
+
+            <main style="padding: 24px; flex: 1;">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/js/mock-app.js"></script>
+    <script>
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        (function initNavByRole() {
+            const user = MockApp.getActiveUser();
+            if (!user) {
+                window.location.href = '/Account/Login';
+                return;
+            }
+
+            const isStudent = user.role === 'student';
+            document.getElementById('roleBadge').textContent = isStudent ? 'STUDENT PORTAL' : 'REGISTRAR / ADMIN PORTAL';
+
+            const links = isStudent
+                ? [
+                    { href: '/Home/Dashboard', label: 'Dashboard' },
+                    { href: '/Account/Profile', label: 'My Profile' },
+                    { href: '/Curriculum/MyMaps', label: 'My Maps' },
+                    { href: '/Home/About', label: 'About Us' }
+                  ]
+                : [
+                    { href: '/Home/RegistrarDashboard', label: 'Registrar Dashboard' },
+                    { href: '/Curriculum/MyMaps', label: 'Course Map Builder' },
+                    { href: '/Account/Profile', label: 'My Profile' },
+                    { href: '/Home/About', label: 'About Us' }
+                  ];
+
+            const navEl = document.getElementById('sidebarNav');
+            navEl.innerHTML = links.map(l => {
+                const active = window.location.pathname.toLowerCase().includes(l.href.toLowerCase());
+                return `<li><a href="${l.href}" style="${active ? 'font-weight:bold;' : ''}">${active ? '> ' : ''}${l.label}</a></li>`;
+            }).join('');
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

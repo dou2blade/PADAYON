@@ -1,0 +1,229 @@
+@{ ViewData["Title"] = "Curriculum Prerequisite Tree"; }
+
+<h1 id="builderPageHeading">CURRICULUM MAP</h1>
+<div style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h2 id="builderHeader">BSCS</h2>
+        <small id="builderSubHeader"></small>
+    </div>
+    <div>
+        <label>
+            <input type="checkbox" id="viewToggle" checked onchange="toggleViewMode(this)" />
+            <span id="viewModeLabel">TREE VIEW</span>
+        </label>
+    </div>
+</div>
+
+<div style="display: flex; gap: 24px;">
+    <!-- Left Visual Curriculum Tree -->
+    <div style="flex: 2;" id="curriculumCanvas"></div>
+
+    <!-- Right Inspector (Read-Only for Student, Editable for Registrar) -->
+    <aside style="flex: 1;">
+        <fieldset>
+            <legend><strong id="inspectorLegend">Subject Details</strong></legend>
+            <p id="inspectorHint">Click a subject node in the tree to view prerequisite connections and eligibility.</p>
+
+            <div id="studentEligibilityBox" style="border: 1px solid #999; padding: 10px; margin-bottom: 12px; display: none;">
+                <strong>Status:</strong> <span id="inspStatus"></span><br />
+                <strong>Reason:</strong> <span id="inspReason"></span><br />
+                <strong>Unlocks Next:</strong> <span id="inspUnlocks"></span>
+            </div>
+
+            <form onsubmit="saveCourseNode(event)" id="nodeInspectorForm">
+                <input type="hidden" id="nodeId" />
+                <div>
+                    <label>Semester</label><br />
+                    <select id="nodeSemester" style="width: 100%;">
+                        <option value="1st Semester">1st Semester</option>
+                        <option value="2nd Semester">2nd Semester</option>
+                        <option value="3rd Semester">3rd Semester</option>
+                        <option value="4th Semester">4th Semester</option>
+                    </select>
+                </div><br />
+                <div>
+                    <label>Course Code</label><br />
+                    <input type="text" id="nodeCode" placeholder="e.g., COSC 201" required style="width: 100%;" />
+                </div><br />
+                <div>
+                    <label>Course Name</label><br />
+                    <input type="text" id="nodeName" placeholder="Course Name" required style="width: 100%;" />
+                </div><br />
+                <div style="display: flex; gap: 8px;">
+                    <div style="flex: 1;">
+                        <label>Units LEC</label><br />
+                        <input type="number" id="nodeLec" value="2" min="0" style="width: 100%;" />
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Units LAB</label><br />
+                        <input type="number" id="nodeLab" value="1" min="0" style="width: 100%;" />
+                    </div>
+                </div><br />
+                <div>
+                    <label>Prerequisites (comma-separated codes)</label><br />
+                    <input type="text" id="nodePrereq" placeholder="e.g., COSC 102 or None" style="width: 100%;" />
+                </div><br />
+                <div id="builderActionButtons" style="display: flex; gap: 8px;">
+                    <button type="submit" style="flex: 2;">SAVE SUBJECT NODE</button>
+                    <button type="button" id="deleteNodeBtn" onclick="removeSelectedNode()" style="flex: 1; display: none;">Delete</button>
+                </div>
+            </form>
+        </fieldset>
+    </aside>
+</div>
+
+@section Scripts {
+<script>
+    const currentUser = MockApp.requireRole(null);
+    if (!currentUser) throw new Error('Not authenticated');
+    const isAdmin = currentUser.role === 'admin';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let currentMapId = urlParams.get('id');
+
+    function getTargetStudent(state, map) {
+        if (!isAdmin) return currentUser;
+        return state.accounts.find(a => a.role === 'student' && a.email === map.assignedStudentEmail)
+            || state.accounts.find(a => a.role === 'student');
+    }
+
+    function getUnlockedCourses(allCourses, targetCode) {
+        return allCourses
+            .filter(c => (c.prereq || '').split(',').map(p => p.trim().toUpperCase()).includes(targetCode.toUpperCase()))
+            .map(c => c.code);
+    }
+
+    function configureRolePermissions() {
+        if (!isAdmin) {
+            document.getElementById('inspectorLegend').textContent = 'Subject & Prerequisite Info';
+            document.getElementById('inspectorHint').textContent = 'Select any subject node to see what it unlocks or why it is blocked.';
+            document.getElementById('studentEligibilityBox').style.display = 'block';
+            document.getElementById('builderActionButtons').style.display = 'none';
+            document.querySelectorAll('#nodeInspectorForm input, #nodeInspectorForm select')
+                .forEach(el => el.disabled = true);
+        }
+    }
+
+    function renderTree() {
+        const state = MockApp.getState();
+        const map = state.maps.find(m => m.id === currentMapId) || state.maps[0];
+        if (!map) return;
+        currentMapId = map.id;
+
+       const student = getTargetStudent(state, map);
+        document.getElementById('builderHeader').textContent = `${map.program} — ${map.fullName}`;
+        document.getElementById('builderSubHeader').textContent = student
+            ? `Student: ${MockApp.formatFullName(student)} | Student No.: ${student.studentNumber || 'N/A'} | Program: ${student.program || map.program} | Academic Status: ${student.academicStatus || (student.isTransferee ? 'Transferee' : 'Regular Standing')}`
+            : `Program: ${map.program}`;
+            
+        const semesters = [...new Set(map.courses.map(c => c.semester))];
+        if (!semesters.length) semesters.push('1st Semester', '2nd Semester');
+
+        const canvas = document.getElementById('curriculumCanvas');
+        canvas.innerHTML = semesters.map(sem => {
+            const semCourses = map.courses.filter(c => c.semester === sem);
+            const nodesHtml = semCourses.map(c => {
+                const evalRes = student
+                    ? MockApp.evaluateCourseNode(student, c, map.courses)
+                    : { status: 'ELIGIBLE', reason: 'Curriculum Node' };
+                const unlocks = getUnlockedCourses(map.courses, c.code);
+                const prereqText = c.prereq && c.prereq.toLowerCase() !== 'none' ? c.prereq : 'None';
+
+                return `
+                    <div style="border: 2px solid #666; padding: 10px; margin-bottom: 10px; background: #fafafa;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <button type="button" onclick='selectCourseNode(${JSON.stringify(c)}, ${JSON.stringify(evalRes)}, ${JSON.stringify(unlocks)})' style="text-align: left; font-size: 15px; cursor: pointer;">
+                                <strong>[${evalRes.status}] ${c.code}</strong> - ${c.name}
+                            </button>
+                            <small>Units: ${Number(c.lec) + Number(c.lab)}</small>
+                        </div>
+                        <div style="margin-top: 6px; font-size: 13px;">
+                            <span><strong>Prereq:</strong> ${prereqText}</span> |
+                            <span><strong>Unlocks:</strong> ${unlocks.length ? unlocks.join(', ') : 'End of branch'}</span>
+                        </div>
+                        <div style="margin-top: 4px; font-size: 12px;">
+                            <em>${evalRes.reason}</em>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const addBtn = isAdmin
+                ? `<button type="button" onclick="clearForm('${sem}')">[+ Add Subject to ${sem}]</button>`
+                : '';
+
+            return `
+                <fieldset style="margin-bottom: 16px;">
+                    <legend><strong>${sem}</strong></legend>
+                    <div>${nodesHtml || '<small>No subjects in this semester.</small>'}</div>
+                    ${addBtn}
+                </fieldset>
+            `;
+        }).join('');
+    }
+
+    function selectCourseNode(course, evalRes, unlocks) {
+        document.getElementById('nodeId').value = course.id;
+        document.getElementById('nodeSemester').value = course.semester;
+        document.getElementById('nodeCode').value = course.code;
+        document.getElementById('nodeName').value = course.name;
+        document.getElementById('nodeLec').value = course.lec;
+        document.getElementById('nodeLab').value = course.lab;
+        document.getElementById('nodePrereq').value = course.prereq || 'None';
+
+        if (!isAdmin) {
+            document.getElementById('inspStatus').textContent = evalRes.status;
+            document.getElementById('inspReason').textContent = evalRes.reason;
+            document.getElementById('inspUnlocks').textContent = unlocks.length ? unlocks.join(', ') : 'None';
+        } else {
+            document.getElementById('deleteNodeBtn').style.display = 'inline-block';
+        }
+    }
+
+    function clearForm(sem) {
+        if (!isAdmin) return;
+        document.getElementById('nodeId').value = '';
+        document.getElementById('nodeSemester').value = sem;
+        document.getElementById('nodeCode').value = '';
+        document.getElementById('nodeName').value = '';
+        document.getElementById('nodeLec').value = 2;
+        document.getElementById('nodeLab').value = 1;
+        document.getElementById('nodePrereq').value = 'None';
+        document.getElementById('deleteNodeBtn').style.display = 'none';
+    }
+
+    function saveCourseNode(e) {
+        e.preventDefault();
+        if (!isAdmin) return;
+        MockApp.upsertCourse(currentMapId, {
+            id: document.getElementById('nodeId').value || null,
+            semester: document.getElementById('nodeSemester').value,
+            code: document.getElementById('nodeCode').value.trim().toUpperCase(),
+            name: document.getElementById('nodeName').value.trim(),
+            lec: Number(document.getElementById('nodeLec').value),
+            lab: Number(document.getElementById('nodeLab').value),
+            prereq: document.getElementById('nodePrereq').value.trim() || 'None'
+        });
+        clearForm(document.getElementById('nodeSemester').value);
+        renderTree();
+    }
+
+    function removeSelectedNode() {
+        if (!isAdmin) return;
+        const id = document.getElementById('nodeId').value;
+        if (!id) return;
+        MockApp.deleteCourse(currentMapId, id);
+        clearForm('1st Semester');
+        renderTree();
+    }
+
+    function toggleViewMode(cb) {
+        document.getElementById('viewModeLabel').textContent = cb.checked ? 'TREE VIEW' : 'COMPACT VIEW';
+        document.getElementById('curriculumCanvas').style.display = cb.checked ? 'block' : 'flex';
+        document.getElementById('curriculumCanvas').style.gap = cb.checked ? '0' : '12px';
+    }
+
+    configureRolePermissions();
+    renderTree();
+</script>
+}

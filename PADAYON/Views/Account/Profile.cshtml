@@ -1,0 +1,136 @@
+@{ ViewData["Title"] = "My Profile"; }
+
+<h1>My Profile</h1>
+<h2 id="profRoleSubtitle"></h2>
+
+<div style="display: flex; gap: 24px;">
+    <fieldset style="flex: 1;">
+        <legend><strong>PERSONAL DETAILS</strong></legend>
+        <p><strong>Full Name:</strong><br /><span id="Name"></span></p>
+        <p><strong>Email:</strong><br /><span id="Email"></span></p>
+        <p><strong>Campus:</strong><br /><span id="Campus"></span></p>
+
+        <div id="studentFields">
+            <p><strong>Student No.:</strong><br /><span id="StudentNo"></span></p>
+            <p><strong>Program:</strong><br /><span id="Program"></span></p>
+            <p><strong>Academic Status:</strong><br /><span id="AcademicStatus"></span></p>
+        </div>
+
+        <div id="adminFields" style="display: none;">
+            <p><strong>Employee ID:</strong><br /><span id="profEmployeeId"></span></p>
+            <p><strong>Department:</strong><br /><span id="profDepartment"></span></p>
+        </div>
+    </fieldset>
+
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+        <fieldset id="pathwayCard">
+            <legend><strong>ACADEMIC PATHWAY</strong></legend>
+            <p><strong>Student Type:</strong><br /><span id="StudentType"></span></p>
+            <p><strong>Latin Honors Standing:</strong><br /><span id="HonorsStanding"></span></p>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>PROFILE ACTIONS</strong></legend>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button type="button" onclick="openUpdateModal()">Update Personal Info</button>
+                <button type="button" onclick="document.getElementById('resetPasswordDialog').showModal()">Reset Password</button>
+                <button type="button" onclick="if(confirm('Reset mock data to defaults?')) MockApp.resetDemoData();">Reset Mock Data</button>
+            </div>
+        </fieldset>
+    </div>
+</div>
+
+<dialog id="updateInfoDialog">
+    <form onsubmit="saveProfileChanges(event)">
+        <h3>Update Personal Info</h3>
+        <label>First Name *:<br /><input type="text" id="editFirstName" required /></label><br /><br />
+        <label>Middle Name (Optional):<br /><input type="text" id="editMiddleName" /></label><br /><br />
+        <label>Last Name *:<br /><input type="text" id="editLastName" required /></label><br /><br />
+        <label>Campus *:<br /><input type="text" id="editCampus" required /></label><br /><br />
+        <div id="editProgramWrapper">
+            <label>Program:<br />
+                <select id="editProgram">
+                    <option value="BSCS">BSCS</option>
+                    <option value="BSIT">BSIT</option>
+                </select>
+            </label><br /><br />
+        </div>
+        <button type="submit">Save</button>
+        <button type="button" onclick="document.getElementById('updateInfoDialog').close()">Cancel</button>
+    </form>
+</dialog>
+
+<dialog id="resetPasswordDialog">
+    <form onsubmit="event.preventDefault(); alert('Password updated in mock session.'); document.getElementById('resetPasswordDialog').close();">
+        <h3>Reset Password</h3>
+        <label>Current Password:<br /><input type="password" required /></label><br /><br />
+        <label>New Password:<br /><input type="password" required /></label><br /><br />
+        <button type="submit">Update Password</button>
+        <button type="button" onclick="document.getElementById('resetPasswordDialog').close()">Cancel</button>
+    </form>
+</dialog>
+
+@section Scripts {
+<script>
+    const currentUser = MockApp.requireRole(null);
+    if (!currentUser) throw new Error('Unauthorized');
+
+    function renderProfile() {
+        const u = MockApp.getActiveUser();
+        if (!u) return;
+
+        document.getElementById('Name').textContent = MockApp.formatFullName(u);
+        document.getElementById('Email').textContent = u.email;
+        document.getElementById('Campus').textContent = u.campus;
+
+        if (u.role === 'student') {
+            document.getElementById('profRoleSubtitle').textContent = `${u.program} — Student`;
+            document.getElementById('studentFields').style.display = 'block';
+            document.getElementById('adminFields').style.display = 'none';
+            document.getElementById('pathwayCard').style.display = 'block';
+            document.getElementById('editProgramWrapper').style.display = 'block';
+
+            document.getElementById('StudentNo').textContent = u.studentNumber || 'N/A';
+            document.getElementById('Program').textContent = u.program || 'N/A';
+            document.getElementById('AcademicStatus').textContent = u.academicStatus || (u.isTransferee ? 'Transferee' : 'Regular Standing');
+            document.getElementById('StudentType').textContent = u.isTransferee ? 'Transferee' : 'Regular';
+            document.getElementById('HonorsStanding').textContent = u.honorsStanding || 'To Be Evaluated';
+        } else {
+            document.getElementById('profRoleSubtitle').textContent = 'Registrar / Admin';
+            document.getElementById('studentFields').style.display = 'none';
+            document.getElementById('adminFields').style.display = 'block';
+            document.getElementById('pathwayCard').style.display = 'none';
+            document.getElementById('editProgramWrapper').style.display = 'none';
+
+            document.getElementById('profEmployeeId').textContent = u.employeeId || 'N/A';
+            document.getElementById('profDepartment').textContent = u.department || 'N/A';
+        }
+    }
+
+    function openUpdateModal() {
+        const u = MockApp.getActiveUser();
+        if (!u) return;
+        document.getElementById('editFirstName').value = u.firstName || '';
+        document.getElementById('editMiddleName').value = u.middleName || '';
+        document.getElementById('editLastName').value = u.lastName || '';
+        document.getElementById('editCampus').value = u.campus || '';
+        document.getElementById('editProgram').value = u.program || 'BSCS';
+        document.getElementById('updateInfoDialog').showModal();
+    }
+
+    function saveProfileChanges(e) {
+        e.preventDefault();
+        MockApp.updateProfile({
+            firstName: document.getElementById('editFirstName').value,
+            middleName: document.getElementById('editMiddleName').value,
+            lastName: document.getElementById('editLastName').value,
+            campus: document.getElementById('editCampus').value,
+            program: document.getElementById('editProgram').value
+        });
+        document.getElementById('updateInfoDialog').close();
+        renderProfile();
+    }
+
+    renderProfile();
+</script>
+}
