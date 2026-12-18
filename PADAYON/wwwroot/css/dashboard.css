@@ -1,0 +1,38 @@
+.mini-calendar {
+    max-width: 320px;
+    font-family: system-ui, -apple-system, sans-serif;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .cal-header {
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    color: #1e293b;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+    font-size: 0.875rem;
+  }
+  .cal-weekday {
+    font-weight: 600;
+    color: #64748b;
+    padding-bottom: 6px;
+  }
+  .cal-day {
+    padding: 8px 0;
+    border-radius: 6px;
+    color: #334155;
+  }
+  .cal-today {
+    background-color: #2563eb;
+    color: #ffffff;
+    font-weight: 700;
+  }
