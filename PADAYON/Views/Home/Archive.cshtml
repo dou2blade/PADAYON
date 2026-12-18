@@ -1,0 +1,17 @@
+@{ ViewData["Title"] = "Resolved Ticket Archive"; }
+<h1>Resolved Support Ticket Archive</h1>
+<div id="archiveBody"></div>
+
+@section Scripts {
+<script>
+    const me = MockApp.requireRole('staff');
+    if (!me) throw new Error('Unauthorized');
+    const resolved = MockApp.getState().supportTickets.filter(t => t.status === 'RESOLVED');
+    archiveBody.innerHTML = resolved.map(t => `
+        <div style="border:1px solid #999; padding:10px; margin-bottom:10px;">
+            <strong>${t.id}</strong> — ${t.studentName} (${t.studentNumber}) | Resolved: ${t.resolvedAt}<br/>
+            <strong>${t.subject}:</strong> ${t.message}
+            ${(t.replies || []).map(r => `<div><small><strong>${r.author}:</strong> ${r.text}</small></div>`).join('')}
+        </div>`).join('') || '<p>No resolved tickets yet.</p>';
+</script>
+}
