@@ -1,65 +1,30 @@
 @{ Layout = null; }
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8" /><title>Registrar / Admin Login - PADAYON</title></head>
+<head><meta charset="utf-8" /><title>Staff Login - PADAYON</title></head>
 <body>
     <div style="display: flex; min-height: 100vh;">
         <section style="flex: 1; border-right: 1px solid #999; padding: 32px; display: flex; flex-direction: column; justify-content: space-between;">
-            <div>
-                <div><strong>[PADAYON LOGO]</strong></div>
-                <p><strong>REGISTRAR & ADMINISTRATION PORTAL</strong></p>
-                <p><small>Authorized personnel only. Curriculum mapping and builder tools are restricted to student accounts.</small></p>
-            </div>
-            <div>
-                <p>Are you a student? <a href="/Account/Login"><strong>← Go to Student Login</strong></a></p>
-            </div>
+            <div><strong>[PADAYON STAFF]</strong></div>
+            <p><a href="/Account/Login">← Back to Student Login</a></p>
         </section>
-
         <section style="flex: 1; padding: 32px;">
-            <div style="text-align: right;"><strong>[PADAYON ADMIN]</strong></div>
-            <h1>REGISTRAR / ADMIN PORTAL</h1>
-            <p>Sign in with your administrative credentials</p>
-
-            <div id="adminLoginError" style="color: red; margin-bottom: 12px;"></div>
-
-            <form onsubmit="handleAdminLogin(event)">
-                <div>
-                    <label for="AdminEmail">Institutional Email</label><br />
-                    <input type="email" id="AdminEmail" placeholder="registrar@pup.edu.ph" required />
-                </div><br />
-                <div>
-                    <label for="AdminPassword">Password</label><br />
-                    <input type="password" id="AdminPassword" placeholder="Enter admin password" required />
-                </div><br />
-                <button type="submit">SIGN-IN AS REGISTRAR / ADMIN</button>
+            <h1>REGISTRAR & CCIS ADMIN LOGIN</h1>
+            <div id="loginError" style="color: red; margin-bottom: 12px;"></div>
+            <form onsubmit="handleLogin(event)">
+                <input type="email" id="Email" placeholder="Staff email" required /><br /><br />
+                <input type="password" id="Password" placeholder="Password" required /><br /><br />
+                <button type="submit">SIGN IN</button>
             </form>
-
-            <hr />
-            <fieldset>
-                <legend><strong>Mock Registrar / Admin Accounts (For Testing)</strong></legend>
-                <ul id="adminSeedList" style="padding-left: 18px; margin: 8px 0;"></ul>
-            </fieldset>
         </section>
     </div>
-
     <script src="~/js/mock-app.js"></script>
     <script>
-        function handleAdminLogin(e) {
+        function handleLogin(e) {
             e.preventDefault();
-            const res = MockApp.loginAdmin(
-                document.getElementById('AdminEmail').value,
-                document.getElementById('AdminPassword').value
-            );
-            if (!res.ok) document.getElementById('adminLoginError').textContent = res.message;
+            const res = MockApp.loginAdmin(Email.value, Password.value);
+            if (!res.ok) loginError.textContent = res.message;
         }
-
-        const admins = MockApp.getState().accounts.filter(a => a.role === 'admin');
-        document.getElementById('adminSeedList').innerHTML = admins.map(a => `
-            <li>
-                <strong>${a.email}</strong> / <code>${a.password}</code> (${MockApp.formatFullName(a)})
-                <button type="button" onclick="document.getElementById('AdminEmail').value='${a.email}'; document.getElementById('AdminPassword').value='${a.password}';">Use</button>
-            </li>
-        `).join('');
     </script>
 </body>
 </html>

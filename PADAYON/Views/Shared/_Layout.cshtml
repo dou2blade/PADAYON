@@ -4,10 +4,61 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - PADAYON</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .app-shell {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+        .app-sidebar {
+            width: 240px;
+            flex-shrink: 0;
+            height: 100vh;
+            border-right: 1px solid #999;
+            padding: 16px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-y: auto;
+            background: #fff;
+        }
+        .app-content-wrap {
+            flex: 1;
+            min-width: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .app-topbar {
+            flex-shrink: 0;
+            border-bottom: 1px solid #999;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            align-items: center;
+            background: #fff;
+        }
+        .app-main {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+    </style>
 </head>
 <body>
-    <div style="display: flex; min-height: 100vh;">
-        <aside id="sidebar" style="width: 240px; border-right: 1px solid #999; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="app-shell">
+        <aside id="sidebar" class="app-sidebar">
             <div>
                 <div>
                     <strong>PADAYON</strong><br />
@@ -21,19 +72,17 @@
 
             <div style="display: flex; flex-direction: column; gap: 8px;">
                 <button type="button" onclick="MockApp.logout()">LOGOUT</button>
-                <button type="button" onclick="MockApp.resetDemoData()"><small>Reset Mock Data</small></button>
             </div>
         </aside>
 
-        <div style="flex: 1; display: flex; flex-direction: column;">
-            <header style="border-bottom: 1px solid #999; padding: 12px 24px; display: flex; justify-content: flex-end; gap: 16px; align-items: center;">
-                <button type="button" onclick="alert('Announcements:\n- ' + MockApp.getState().announcements.join('\n- '))">Notifications</button>
+        <div class="app-content-wrap">
+            <header class="app-topbar">
                 <a href="/Account/Profile">Profile</a>
                 <button type="button" onclick="toggleSidebar()">Menu</button>
                 <span><strong>[PADAYON LOGO]</strong></span>
             </header>
 
-            <main style="padding: 24px; flex: 1;">
+            <main class="app-main">
                 @RenderBody()
             </main>
         </div>
@@ -62,13 +111,14 @@
                     { href: '/Account/Profile', label: 'My Profile' },
                     { href: '/Curriculum/MyMaps', label: 'My Maps' },
                     { href: '/Home/About', label: 'About Us' }
-                  ]
+                ]
                 : [
                     { href: '/Home/RegistrarDashboard', label: 'Registrar Dashboard' },
+                    { href: '/Home/StudentRecord', label: 'Student Search & Editor' },
                     { href: '/Curriculum/MyMaps', label: 'Course Map Builder' },
                     { href: '/Account/Profile', label: 'My Profile' },
                     { href: '/Home/About', label: 'About Us' }
-                  ];
+                ];
 
             const navEl = document.getElementById('sidebarNav');
             navEl.innerHTML = links.map(l => {

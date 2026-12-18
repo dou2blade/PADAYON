@@ -1,7 +1,7 @@
-@{ ViewData["Title"] = "My Profile"; }
-
 <h1>My Profile</h1>
 <h2 id="profRoleSubtitle"></h2>
+
+<div id="profileNotice" style="margin-bottom: 12px; color: green; font-weight: bold;"></div>
 
 <div style="display: flex; gap: 24px;">
     <fieldset style="flex: 1;">
@@ -11,8 +11,10 @@
         <p><strong>Campus:</strong><br /><span id="Campus"></span></p>
 
         <div id="studentFields">
+            <p><strong>College:</strong><br /><span id="College"></span></p>
             <p><strong>Student No.:</strong><br /><span id="StudentNo"></span></p>
             <p><strong>Program:</strong><br /><span id="Program"></span></p>
+            <p><strong>Year Level:</strong><br /><span id="YearLevel"></span></p>
             <p><strong>Academic Status:</strong><br /><span id="AcademicStatus"></span></p>
         </div>
 
@@ -25,43 +27,71 @@
     <div style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
         <fieldset id="pathwayCard">
             <legend><strong>ACADEMIC PATHWAY</strong></legend>
+            <p><strong>Current Term:</strong><br /><span id="CurrentTermText"></span></p>
             <p><strong>Student Type:</strong><br /><span id="StudentType"></span></p>
             <p><strong>Latin Honors Standing:</strong><br /><span id="HonorsStanding"></span></p>
         </fieldset>
 
         <fieldset>
-            <legend><strong>PROFILE ACTIONS</strong></legend>
+            <legend><strong>ACTIONS</strong></legend>
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <button type="button" onclick="openUpdateModal()">Update Personal Info</button>
-                <button type="button" onclick="document.getElementById('resetPasswordDialog').showModal()">Reset Password</button>
-                <button type="button" onclick="if(confirm('Reset mock data to defaults?')) MockApp.resetDemoData();">Reset Mock Data</button>
+                <button type="button" id="studentTicketBtn" onclick="document.getElementById('supportTicketDialog').showModal()">
+                    Send Support Ticket to Registrar
+                </button>
+                <button type="button" id="adminEditBtn" style="display: none;" onclick="openAdminEditModal()">
+                    Update Admin Info
+                </button>
+                <button type="button" onclick="document.getElementById('resetPasswordDialog').showModal()">
+                    Reset Password
+                </button>
             </div>
+        </fieldset>
+
+        <fieldset id="myTicketsCard" style="display: none;">
+            <legend><strong>MY SUPPORT TICKETS</strong></legend>
+            <div id="studentTicketsList"></div>
         </fieldset>
     </div>
 </div>
 
-<dialog id="updateInfoDialog">
-    <form onsubmit="saveProfileChanges(event)">
-        <h3>Update Personal Info</h3>
+<dialog id="supportTicketDialog">
+    <form onsubmit="submitTicket(event)" style="width: 360px;">
+        <h3>Send Support Ticket to Registrar</h3>
+        <p><small>Need a correction to your info or assistance with something not handled by the system? Send a ticket below.</small></p>
+        <label>Category *:<br />
+            <select id="tktCategory" style="width: 100%;">
+                <option value="Profile / Info Correction">Profile / Info Correction</option>
+                <option value="Program / Shift Request">Program / Shift Request</option>
+                <option value="Enrollment / Subject Concern">Enrollment / Subject Concern</option>
+                <option value="Other / Manual Registrar Assistance">Other / Manual Registrar Assistance</option>
+            </select>
+        </label><br /><br />
+        <label>Subject *:<br />
+            <input type="text" id="tktSubject" placeholder="e.g., Middle Name Correction" required style="width: 100%;" />
+        </label><br /><br />
+        <label>Message / Details *:<br />
+            <textarea id="tktMessage" rows="4" required placeholder="Describe what needs to be updated or resolved..." style="width: 100%;"></textarea>
+        </label><br /><br />
+        <button type="submit">Send Ticket</button>
+        <button type="button" onclick="document.getElementById('supportTicketDialog').close()">Cancel</button>
+    </form>
+</dialog>
+
+<dialog id="adminUpdateDialog">
+    <form onsubmit="saveAdminInfo(event)">
+        <h3>Update Admin Info</h3>
         <label>First Name *:<br /><input type="text" id="editFirstName" required /></label><br /><br />
-        <label>Middle Name (Optional):<br /><input type="text" id="editMiddleName" /></label><br /><br />
+        <label>Middle Name:<br /><input type="text" id="editMiddleName" /></label><br /><br />
         <label>Last Name *:<br /><input type="text" id="editLastName" required /></label><br /><br />
         <label>Campus *:<br /><input type="text" id="editCampus" required /></label><br /><br />
-        <div id="editProgramWrapper">
-            <label>Program:<br />
-                <select id="editProgram">
-                    <option value="BSCS">BSCS</option>
-                    <option value="BSIT">BSIT</option>
-                </select>
-            </label><br /><br />
-        </div>
-        <button type="submit">Save</button>
-        <button type="button" onclick="document.getElementById('updateInfoDialog').close()">Cancel</button>
+        <label>Department:<br /><input type="text" id="editDepartment" /></label><br /><br />
+        <button type="submit">Save Changes</button>
+        <button type="button" onclick="document.getElementById('adminUpdateDialog').close()">Cancel</button>
     </form>
 </dialog>
 
 <dialog id="resetPasswordDialog">
-    <form onsubmit="event.preventDefault(); alert('Password updated in mock session.'); document.getElementById('resetPasswordDialog').close();">
+    <form onsubmit="event.preventDefault(); alert('Password updated for current session.'); document.getElementById('resetPasswordDialog').close();">
         <h3>Reset Password</h3>
         <label>Current Password:<br /><input type="password" required /></label><br /><br />
         <label>New Password:<br /><input type="password" required /></label><br /><br />
@@ -76,7 +106,8 @@
     if (!currentUser) throw new Error('Unauthorized');
 
     function renderProfile() {
-        const u = MockApp.getActiveUser();
+        const state = MockApp.getState();
+        const u = MockApp.getActiveUser(state);
         if (!u) return;
 
         document.getElementById('Name').textContent = MockApp.formatFullName(u);
@@ -88,46 +119,87 @@
             document.getElementById('studentFields').style.display = 'block';
             document.getElementById('adminFields').style.display = 'none';
             document.getElementById('pathwayCard').style.display = 'block';
-            document.getElementById('editProgramWrapper').style.display = 'block';
+            document.getElementById('studentTicketBtn').style.display = 'block';
+            document.getElementById('adminEditBtn').style.display = 'none';
+            document.getElementById('myTicketsCard').style.display = 'block';
 
+            document.getElementById('College').textContent = u.college || 'N/A';
             document.getElementById('StudentNo').textContent = u.studentNumber || 'N/A';
             document.getElementById('Program').textContent = u.program || 'N/A';
+            document.getElementById('YearLevel').textContent = u.yearLevel || 'N/A';
             document.getElementById('AcademicStatus').textContent = u.academicStatus || (u.isTransferee ? 'Transferee' : 'Regular Standing');
+            document.getElementById('CurrentTermText').textContent = `${state.currentSemester || '1st Semester'} (SY ${state.currentSchoolYear || '2025-2026'})`;
             document.getElementById('StudentType').textContent = u.isTransferee ? 'Transferee' : 'Regular';
             document.getElementById('HonorsStanding').textContent = u.honorsStanding || 'To Be Evaluated';
+
+            const myTickets = (state.supportTickets || []).filter(t => t.studentEmail === u.email);
+            document.getElementById('studentTicketsList').innerHTML = myTickets.length
+                ? myTickets.map(t => {
+                    const repliesHtml = (t.replies || []).map(rep => `
+                        <div style="margin-top: 6px; padding: 6px; background: #f2f4f7; border-left: 3px solid #2563eb;">
+                            <strong>${rep.author || rep.authorName}:</strong> ${rep.text}<br />
+                            <small>${rep.at || rep.sentAt || ''}</small>
+                        </div>
+                    `).join('');
+                    return `
+                        <div style="border: 1px solid #ccc; padding: 8px; margin-bottom: 8px;">
+                            <strong>[${t.status}] ${t.id}: ${t.subject}</strong><br />
+                            <small>${t.category || 'Support'} • ${t.createdAt}</small>
+                            <p style="margin: 6px 0;">${t.message}</p>
+                            ${repliesHtml}
+                        </div>
+                    `;
+                }).join('')
+                : '<small>No support tickets submitted yet.</small>';
         } else {
             document.getElementById('profRoleSubtitle').textContent = 'Registrar / Admin';
             document.getElementById('studentFields').style.display = 'none';
             document.getElementById('adminFields').style.display = 'block';
             document.getElementById('pathwayCard').style.display = 'none';
-            document.getElementById('editProgramWrapper').style.display = 'none';
+            document.getElementById('studentTicketBtn').style.display = 'none';
+            document.getElementById('adminEditBtn').style.display = 'block';
+            document.getElementById('myTicketsCard').style.display = 'none';
 
             document.getElementById('profEmployeeId').textContent = u.employeeId || 'N/A';
             document.getElementById('profDepartment').textContent = u.department || 'N/A';
         }
     }
 
-    function openUpdateModal() {
+    function submitTicket(e) {
+        e.preventDefault();
+        const res = MockApp.createTicket({
+            category: document.getElementById('tktCategory').value,
+            subject: document.getElementById('tktSubject').value,
+            message: document.getElementById('tktMessage').value
+        });
+        document.getElementById('profileNotice').textContent = res.message || 'Ticket sent.';
+        document.getElementById('tktSubject').value = '';
+        document.getElementById('tktMessage').value = '';
+        document.getElementById('supportTicketDialog').close();
+        renderProfile();
+    }
+
+    function openAdminEditModal() {
         const u = MockApp.getActiveUser();
         if (!u) return;
         document.getElementById('editFirstName').value = u.firstName || '';
         document.getElementById('editMiddleName').value = u.middleName || '';
         document.getElementById('editLastName').value = u.lastName || '';
         document.getElementById('editCampus').value = u.campus || '';
-        document.getElementById('editProgram').value = u.program || 'BSCS';
-        document.getElementById('updateInfoDialog').showModal();
+        document.getElementById('editDepartment').value = u.department || '';
+        document.getElementById('adminUpdateDialog').showModal();
     }
 
-    function saveProfileChanges(e) {
+    function saveAdminInfo(e) {
         e.preventDefault();
-        MockApp.updateProfile({
+        MockApp.updateAdminProfile({
             firstName: document.getElementById('editFirstName').value,
             middleName: document.getElementById('editMiddleName').value,
             lastName: document.getElementById('editLastName').value,
             campus: document.getElementById('editCampus').value,
-            program: document.getElementById('editProgram').value
+            department: document.getElementById('editDepartment').value
         });
-        document.getElementById('updateInfoDialog').close();
+        document.getElementById('adminUpdateDialog').close();
         renderProfile();
     }
 

@@ -1,110 +1,77 @@
 const MockApp = {
-    STORAGE_KEY: 'padayon_mock_state_v5',
+    STORAGE_KEY: 'padayon_state_v7',
 
     defaultState: {
         currentUserEmail: null,
+        currentSemester: '1st Semester',
+        currentSchoolYear: '2025-2026',
+        enrollmentOpen: false,
+
         accounts: [
-            // Scenario 1 Sample: Regular student with a failed subject (COSC 102)
             {
                 role: 'student',
-                firstName: 'Juan',
-                middleName: 'Reyes',
-                lastName: 'Dela Cruz',
-                email: 'student@iskolarngbayan.pup.edu.ph',
-                password: 'Password123',
-                studentNumber: '2024-00481-MN-0',
-                campus: 'Manila (PUP)',
-                program: 'BSCS',
-                yearLevel: '2nd',
-                block: '2',
+                firstName: 'Juan', middleName: 'Reyes', lastName: 'Dela Cruz',
+                email: 'student@iskolarngbayan.pup.edu.ph', password: 'Password123',
+                studentNumber: '2024-00481-MN-0', campus: 'Manila (PUP)',
+                college: 'CCIS', program: 'BSCS', yearLevel: '2nd', block: '2',
                 startDate: '08-21-2024',
-                academicStatus: 'Has Failed Subject (COSC 102)',
-                honorsStanding: 'Not Eligible (Failed Course)',
+                academicStatus: 'Has Failed Subject (COMP 002)', honorsStanding: 'Not Eligible',
                 isTransferee: false,
-                passedCourseCodes: ['COSC 101', 'MATH 101'],
-                failedCourseCodes: ['COSC 102']
+                passedCourseCodes: ['COMP 001'],
+                failedCourseCodes: ['COMP 002'],
+                enrolledCourseCodes: [],
+                enrollmentConfirmed: false,
+                passedCourseSnapshot: [
+                    { code: 'COMP 001', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None', year: 1, semester: '1st Semester', type: 'STATIC' }
+                ]
             },
-            // Scenario 2 Sample: Transferee student
-            {
-                role: 'student',
-                firstName: 'Maria',
-                middleName: '',
-                lastName: 'Santos',
-                email: 'maria.santos@pup.edu.ph',
-                password: 'TestUser456',
-                studentNumber: '2023-01192-MN-0',
-                campus: 'Manila (PUP)',
-                program: 'BSCS',
-                yearLevel: '2nd',
-                block: '1',
-                startDate: '09-01-2025',
-                academicStatus: 'Transferee - Credited Subjects Applied',
-                honorsStanding: 'To Be Evaluated',
-                isTransferee: true,
-                passedCourseCodes: ['COSC 101', 'COSC 102', 'MATH 101'],
-                failedCourseCodes: []
-            },
-            // Registrar / Admin Accounts
             {
                 role: 'admin',
-                firstName: 'Elena',
-                middleName: 'Mendoza',
-                lastName: 'Ramos',
-                email: 'registrar@pup.edu.ph',
-                password: 'AdminPassword123',
-                employeeId: 'REG-2020-001',
-                campus: 'Manila (PUP)',
-                department: 'Office of the University Registrar'
-            }
-        ],
-        maps: [
-            {
-                id: 'map-bscs-main',
-                assignedStudentEmail: 'student@iskolarngbayan.pup.edu.ph',
-                assignedStudentName: 'Juan Reyes Dela Cruz',
-                assignedStudentNo: '2024-00481-MN-0',
-                program: 'BSCS',
-                fullName: 'Bachelor of Science in Computer Science',
-                sy: '25-26',
-                sem: '1st',
-                status: 'APPROVED',
-                active: true,
-                courses: [
-                    { id: 'c1', semester: '1st Semester', code: 'COSC 101', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None' },
-                    { id: 'c2', semester: '1st Semester', code: 'MATH 101', name: 'Calculus and Analytic Geometry', lec: 3, lab: 0, prereq: 'None' },
-                    { id: 'c3', semester: '1st Semester', code: 'COSC 102', name: 'Computer Programming 1', lec: 2, lab: 1, prereq: 'COSC 101' },
-                    { id: 'c4', semester: '2nd Semester', code: 'COSC 103', name: 'Computer Programming 2', lec: 2, lab: 1, prereq: 'COSC 102' },
-                    { id: 'c5', semester: '2nd Semester', code: 'STAT 023', name: 'Probability and Statistics for CS/IT', lec: 3, lab: 0, prereq: 'MATH 101' },
-                    { id: 'c6', semester: '3rd Semester', code: 'COSC 201', name: 'Data Structures and Algorithms', lec: 2, lab: 1, prereq: 'COSC 103' },
-                    { id: 'c7', semester: '4th Semester', code: 'COSC 203', name: 'Design and Analysis of Algorithms', lec: 2, lab: 3, prereq: 'COSC 201, STAT 023' }
-                ]
+                firstName: 'Marco', middleName: 'Santos', lastName: 'Lim',
+                email: 'ccis.admin@pup.edu.ph', password: 'AdminPassword123',
+                employeeId: 'CCIS-ADM-01', campus: 'Manila (PUP)',
+                college: 'CCIS', department: 'College of Computer and Information Science (Admin)'
             },
             {
-                id: 'map-transferee',
-                assignedStudentEmail: 'maria.santos@pup.edu.ph',
-                assignedStudentName: 'Maria Santos',
-                assignedStudentNo: '2023-01192-MN-0',
-                program: 'BSCS',
-                fullName: 'Bachelor of Science in Computer Science',
-                sy: '25-26',
-                sem: '1st',
-                status: 'APPROVED',
-                active: true,
-                courses: [
-                    { id: 't1', semester: '1st Semester', code: 'COSC 101', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None' },
-                    { id: 't2', semester: '1st Semester', code: 'MATH 101', name: 'Calculus and Analytic Geometry', lec: 3, lab: 0, prereq: 'None' },
-                    { id: 't3', semester: '1st Semester', code: 'COSC 102', name: 'Computer Programming 1', lec: 2, lab: 1, prereq: 'COSC 101' },
-                    { id: 't4', semester: '2nd Semester', code: 'COSC 103', name: 'Computer Programming 2', lec: 2, lab: 1, prereq: 'COSC 102' },
-                    { id: 't5', semester: '2nd Semester', code: 'STAT 023', name: 'Probability and Statistics for CS/IT', lec: 3, lab: 0, prereq: 'MATH 101' },
-                    { id: 't6', semester: '3rd Semester', code: 'COSC 201', name: 'Data Structures and Algorithms', lec: 2, lab: 1, prereq: 'COSC 103' }
-                ]
+                role: 'registrar',
+                firstName: 'Elena', middleName: 'Mendoza', lastName: 'Ramos',
+                email: 'registrar@pup.edu.ph', password: 'RegPassword123',
+                employeeId: 'REG-2020-001', campus: 'Manila (PUP)',
+                college: 'ALL', department: 'Office of the University Registrar'
             }
         ],
+
+        programMaps: {
+            BSCS: {
+                program: 'BSCS',
+                fullName: 'Bachelor of Science in Computer Science',
+                college: 'CCIS',
+                courses: [
+                    { id: 'cs-1', year: 1, semester: '1st Semester', type: 'STATIC', code: 'COMP 001', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None' },
+                    { id: 'cs-2', year: 1, semester: '1st Semester', type: 'STATIC', code: 'COMP 002', name: 'Computer Programming 1', lec: 2, lab: 1, prereq: 'None' },
+                    { id: 'cs-3', year: 1, semester: '2nd Semester', type: 'STATIC', code: 'COMP 003', name: 'Computer Programming 2', lec: 2, lab: 1, prereq: 'COMP 002' },
+                    { id: 'cs-4', year: 2, semester: '1st Semester', type: 'STATIC', code: 'COSC 201', name: 'Data Structures and Algorithms', lec: 2, lab: 1, prereq: 'COMP 001' },
+                    { id: 'cs-5', year: 3, semester: 'Summer Term (OJT)', type: 'STATIC', code: 'COSC 306', name: 'Practicum / OJT (240 hrs)', lec: 0, lab: 3, prereq: 'COSC 201' }
+                ]
+            },
+            BSIT: {
+                program: 'BSIT',
+                fullName: 'Bachelor of Science in Information Technology',
+                college: 'CCIS',
+                courses: [
+                    { id: 'it-1', year: 1, semester: '1st Semester', type: 'STATIC', code: 'INTE 101', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None' },
+                    { id: 'it-2', year: 1, semester: '2nd Semester', type: 'STATIC', code: 'INTE 102', name: 'Computer Programming', lec: 2, lab: 1, prereq: 'INTE 101' },
+                    { id: 'it-3', year: 3, semester: 'Summer Term (OJT)', type: 'STATIC', code: 'ITEC 399', name: 'Industry Immersion / OJT', lec: 0, lab: 3, prereq: 'INTE 102' }
+                ]
+            }
+        },
+
         announcements: [
-            'Enrollment for 2nd Semester SY 2025-2026 opens soon.',
-            'Transferee crediting evaluation is handled by the Office of the Registrar.',
-            'Failed prerequisite subjects block enrollment in dependent courses.'
-        ]
+            { id: 'ann-2', title: 'Enrollment Schedule Notice', body: 'Wait for the Registrar to open the enrollment period.', date: '2026-12-10', archived: false },
+            { id: 'ann-1', title: 'SY 2025-2026 Orientation', body: 'CCIS orientation completed.', date: '2026-08-15', archived: true }
+        ],
+
+        supportTickets: []
     },
 
     getState() {
@@ -120,15 +87,13 @@ const MockApp = {
         localStorage.setItem(this.STORAGE_KEY, JSON.stringify(state));
     },
 
-    resetDemoData() {
+    resetAppData() {
         localStorage.removeItem(this.STORAGE_KEY);
         window.location.href = '/Account/Login';
     },
 
-    formatFullName(user) {
-        if (!user) return '';
-        return [user.firstName, user.middleName, user.lastName]
-            .map(p => (p || '').trim()).filter(Boolean).join(' ');
+    formatFullName(u) {
+        return u ? [u.firstName, u.middleName, u.lastName].map(s => (s || '').trim()).filter(Boolean).join(' ') : '';
     },
 
     getActiveUser(state = this.getState()) {
@@ -136,15 +101,24 @@ const MockApp = {
         return state.accounts.find(a => a.email.toLowerCase() === state.currentUserEmail.toLowerCase()) || null;
     },
 
+    isStaff(user) {
+        return Boolean(user && (user.role === 'admin' || user.role === 'registrar'));
+    },
+
     requireRole(expectedRole = null) {
         const user = this.getActiveUser();
         if (!user) {
-            window.location.href = expectedRole === 'admin' ? '/Account/AdminLogin' : '/Account/Login';
+            window.location.href = (expectedRole === 'admin' || expectedRole === 'registrar' || expectedRole === 'staff')
+                ? '/Account/AdminLogin'
+                : '/Account/Login';
             return null;
         }
-        if (expectedRole && user.role !== expectedRole) {
-            alert(`Access Denied: Restricted to ${expectedRole === 'student' ? 'Students' : 'Registrar/Admin'} only.`);
-            window.location.href = user.role === 'admin' ? '/Home/RegistrarDashboard' : '/Home/Dashboard';
+        if (expectedRole === 'staff' && !this.isStaff(user)) {
+            window.location.href = '/Home/Dashboard';
+            return null;
+        }
+        if (expectedRole && expectedRole !== 'staff' && user.role !== expectedRole) {
+            window.location.href = this.isStaff(user) ? '/Home/RegistrarDashboard' : '/Home/Dashboard';
             return null;
         }
         return user;
@@ -152,8 +126,9 @@ const MockApp = {
 
     loginStudent(email, password) {
         const state = this.getState();
+        const normEmail = (email || '').trim().toLowerCase();
         const acc = state.accounts.find(
-            a => a.role === 'student' && a.email.toLowerCase() === (email || '').trim().toLowerCase() && a.password === password
+            a => a.role === 'student' && a.email.toLowerCase() === normEmail && a.password === password
         );
         if (!acc) return { ok: false, message: 'Invalid student email or password.' };
         state.currentUserEmail = acc.email;
@@ -164,8 +139,11 @@ const MockApp = {
 
     loginAdmin(email, password) {
         const state = this.getState();
+        const normEmail = (email || '').trim().toLowerCase();
         const acc = state.accounts.find(
-            a => a.role === 'admin' && a.email.toLowerCase() === (email || '').trim().toLowerCase() && a.password === password
+            a => (a.role === 'admin' || a.role === 'registrar')
+                && a.email.toLowerCase() === normEmail
+                && a.password === password
         );
         if (!acc) return { ok: false, message: 'Invalid Registrar/Admin credentials.' };
         state.currentUserEmail = acc.email;
@@ -174,271 +152,267 @@ const MockApp = {
         return { ok: true };
     },
 
-    register({ firstName, middleName, lastName, studentNumber, email, password, program }) {
-        const state = this.getState();
-        const normEmail = (email || '').trim().toLowerCase();
-        const normStudNo = (studentNumber || '').trim();
-
-        if (!firstName.trim() || !lastName.trim()) {
-            return { ok: false, message: 'First Name and Last Name are required.' };
-        }
-        if (state.accounts.some(a => a.email.toLowerCase() === normEmail)) {
-            return { ok: false, message: 'Email already exists.' };
-        }
-        if (state.accounts.some(a => (a.studentNumber || '').toLowerCase() === normStudNo.toLowerCase())) {
-            return { ok: false, message: 'Student Number already exists.' };
-        }
-
-        const newStudent = {
-            role: 'student',
-            firstName: firstName.trim(),
-            middleName: (middleName || '').trim(),
-            lastName: lastName.trim(),
-            studentNumber: normStudNo,
-            email: normEmail,
-            password,
-            campus: 'Manila (PUP)',
-            program: program || 'BSCS',
-            yearLevel: '1st',
-            block: '1',
-            startDate: '09-01-2025',
-            academicStatus: 'Regular Standing',
-            honorsStanding: 'To Be Evaluated',
-            isTransferee: false,
-            passedCourseCodes: [],
-            failedCourseCodes: []
-        };
-
-        state.accounts.push(newStudent);
-        state.currentUserEmail = newStudent.email;
-        this.saveState(state);
-        window.location.href = '/Home/Dashboard';
-        return { ok: true };
-    },
-
     logout() {
         const state = this.getState();
         const user = this.getActiveUser(state);
-        const isAdmin = user && user.role === 'admin';
+        const isStaff = this.isStaff(user);
         state.currentUserEmail = null;
         this.saveState(state);
-        window.location.href = isAdmin ? '/Account/AdminLogin' : '/Account/Login';
+        window.location.href = isStaff ? '/Account/AdminLogin' : '/Account/Login';
     },
 
-    // Evaluates a course node for a given student:
-    // returns { status: 'PASSED' | 'FAILED' | 'ELIGIBLE' | 'BLOCKED', reason: string, missingPrereqs: string[], failedPrereqs: string[] }
+    setAcademicTerm(semester, schoolYear) {
+        const state = this.getState();
+        const actor = this.getActiveUser(state);
+        if (!actor || actor.role !== 'registrar') return { ok: false, message: 'Registrar only.' };
+        state.currentSemester = semester;
+        state.currentSchoolYear = schoolYear.trim();
+        this.saveState(state);
+        return { ok: true };
+    },
+
+    setEnrollmentOpen(isOpen) {
+        const state = this.getState();
+        const actor = this.getActiveUser(state);
+        if (!actor || actor.role !== 'registrar') return { ok: false, message: 'Registrar only.' };
+        state.enrollmentOpen = Boolean(isOpen);
+        this.saveState(state);
+        return { ok: true };
+    },
+
     evaluateCourseNode(student, course, allCourses) {
         const passed = new Set((student.passedCourseCodes || []).map(c => c.toUpperCase()));
         const failed = new Set((student.failedCourseCodes || []).map(c => c.toUpperCase()));
         const codeUpper = course.code.toUpperCase();
 
         if (passed.has(codeUpper)) {
-            return {
-                status: 'PASSED',
-                reason: student.isTransferee
-                    ? 'Tagged as PASSED (Credited from prior school)'
-                    : 'Subject Passed',
-                missingPrereqs: [],
-                failedPrereqs: []
-            };
+            return { status: 'PASSED', reason: student.isTransferee ? 'Credited / Passed' : 'Subject Passed' };
         }
-
         if (failed.has(codeUpper)) {
-            return {
-                status: 'FAILED',
-                reason: 'Subject Failed — Must retake before unlocking dependent subjects',
-                missingPrereqs: [],
-                failedPrereqs: [course.code]
-            };
+            return { status: 'FAILED', reason: 'Failed — Must retake' };
         }
 
-        const prereqList = (course.prereq || '')
-            .split(',')
-            .map(p => p.trim())
-            .filter(p => p && p.toLowerCase() !== 'none');
+        const prereqs = (course.prereq || '')
+            .split(',').map(p => p.trim()).filter(p => p && p.toLowerCase() !== 'none');
 
-        if (prereqList.length === 0) {
-            return {
-                status: 'ELIGIBLE',
-                reason: 'Available to take (No prerequisites)',
-                missingPrereqs: [],
-                failedPrereqs: []
-            };
+        if (!prereqs.length) {
+            return { status: 'ELIGIBLE', reason: 'No prerequisites' };
         }
 
-        const failedPrereqs = [];
-        const missingPrereqs = [];
-
-        // Recursive check so if A fails, B (prereq A) is failed and C (prereq B) is blocked
-        const isPrereqPassedRecursive = (reqCode, visited = new Set()) => {
-            const upper = reqCode.toUpperCase();
-            if (visited.has(upper)) return false;
-            visited.add(upper);
-
-            if (passed.has(upper)) return true;
-            if (failed.has(upper)) return false;
-
-            const parentCourse = allCourses.find(c => c.code.toUpperCase() === upper);
-            if (!parentCourse) return false;
-
-            const parentReqs = (parentCourse.prereq || '')
-                .split(',').map(x => x.trim()).filter(x => x && x.toLowerCase() !== 'none');
-            return parentReqs.every(pr => isPrereqPassedRecursive(pr, visited));
-        };
-
-        prereqList.forEach(req => {
-            if (failed.has(req.toUpperCase())) {
-                failedPrereqs.push(req);
-            } else if (!isPrereqPassedRecursive(req)) {
-                missingPrereqs.push(req);
-            }
-        });
-
-        if (failedPrereqs.length > 0) {
-            return {
-                status: 'BLOCKED',
-                reason: `Cannot take: Prerequisite failed (${failedPrereqs.join(', ')})`,
-                missingPrereqs,
-                failedPrereqs
-            };
+        const failedPrereqs = prereqs.filter(p => failed.has(p.toUpperCase()));
+        if (failedPrereqs.length) {
+            return { status: 'BLOCKED', reason: `Prerequisite failed: ${failedPrereqs.join(', ')}` };
         }
 
-        if (missingPrereqs.length > 0) {
-            return {
-                status: 'BLOCKED',
-                reason: `Cannot take: Prerequisite(s) not yet passed (${missingPrereqs.join(', ')})`,
-                missingPrereqs,
-                failedPrereqs
-            };
+        const missing = prereqs.filter(p => !passed.has(p.toUpperCase()));
+        if (missing.length) {
+            return { status: 'BLOCKED', reason: `Missing prerequisites: ${missing.join(', ')}` };
         }
 
-        return {
-            status: 'ELIGIBLE',
-            reason: `Eligible to take (All prerequisites passed: ${prereqList.join(', ')})`,
-            missingPrereqs: [],
-            failedPrereqs: []
-        };
+        return { status: 'ELIGIBLE', reason: `Prerequisites met: ${prereqs.join(', ')}` };
     },
 
-    // REGISTRAR-ONLY: Set a student's course status ('passed', 'failed', or 'none')
-    setStudentCourseStatus(studentEmail, courseCode, status) {
+    setStudentEnrollment(courseCode, enroll) {
         const state = this.getState();
-        const admin = this.getActiveUser(state);
-        if (!admin || admin.role !== 'admin') return;
+        const student = this.getActiveUser(state);
+        if (!student || student.role !== 'student') return { ok: false, message: 'Unauthorized.' };
+        if (!state.enrollmentOpen) return { ok: false, message: 'Enrollment period is closed.' };
+        if (student.enrollmentConfirmed) return { ok: false, message: 'Enrollment is confirmed and locked.' };
+
+        const upper = courseCode.toUpperCase();
+        const set = new Set((student.enrolledCourseCodes || []).map(c => c.toUpperCase()));
+        if (enroll) set.add(upper); else set.delete(upper);
+        student.enrolledCourseCodes = [...set];
+        this.saveState(state);
+        return { ok: true };
+    },
+
+    confirmStudentEnrollment() {
+        const state = this.getState();
+        const student = this.getActiveUser(state);
+        if (!student || student.role !== 'student') return { ok: false, message: 'Unauthorized.' };
+        student.enrollmentConfirmed = true;
+        this.saveState(state);
+        return { ok: true };
+    },
+
+    staffEnrollStudent(studentEmail, courseCode, enroll) {
+        const state = this.getState();
+        const actor = this.getActiveUser(state);
+        if (!this.isStaff(actor)) return { ok: false, message: 'Staff only.' };
+        if (state.enrollmentOpen) return { ok: false, message: 'Close enrollment period before manual override.' };
 
         const student = state.accounts.find(a => a.email === studentEmail && a.role === 'student');
-        if (!student) return;
+        if (!student) return { ok: false, message: 'Student not found.' };
 
-        student.passedCourseCodes = (student.passedCourseCodes || []).filter(c => c.toUpperCase() !== courseCode.toUpperCase());
-        student.failedCourseCodes = (student.failedCourseCodes || []).filter(c => c.toUpperCase() !== courseCode.toUpperCase());
-
-        if (status === 'passed') {
-            student.passedCourseCodes.push(courseCode);
-        } else if (status === 'failed') {
-            student.failedCourseCodes.push(courseCode);
-        }
-
+        const set = new Set((student.enrolledCourseCodes || []).map(c => c.toUpperCase()));
+        const upper = courseCode.toUpperCase();
+        if (enroll) set.add(upper); else set.delete(upper);
+        student.enrolledCourseCodes = [...set];
         this.saveState(state);
+        return { ok: true };
     },
 
-    setStudentTransfereeStatus(studentEmail, isTransferee) {
+    upsertProgramCourse(program, course) {
         const state = this.getState();
-        const admin = this.getActiveUser(state);
-        if (!admin || admin.role !== 'admin') return;
+        if (!this.isStaff(this.getActiveUser(state))) return { ok: false, message: 'Staff only.' };
+        const map = state.programMaps[program];
+        if (!map) return { ok: false, message: 'Invalid program.' };
 
-        const student = state.accounts.find(a => a.email === studentEmail && a.role === 'student');
-        if (!student) return;
-
-        student.isTransferee = Boolean(isTransferee);
-        if (student.isTransferee && student.academicStatus === 'Regular Standing') {
-            student.academicStatus = 'Transferee';
-        }
-        this.saveState(state);
-    },
-
-    createMap({ studentEmail, program, semester, mode }) {
-        const state = this.getState();
-        const admin = this.getActiveUser(state);
-        if (!admin || admin.role !== 'admin') return;
-
-        const student = state.accounts.find(a => a.role === 'student' && a.email === studentEmail);
-        const newId = 'map-' + Date.now();
-        const courses = mode === 'Suggested' ? [
-            { id: 'c-' + Date.now() + '1', semester: '1st Semester', code: 'COSC 101', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None' },
-            { id: 'c-' + Date.now() + '2', semester: '1st Semester', code: 'MATH 101', name: 'Calculus', lec: 3, lab: 0, prereq: 'None' },
-            { id: 'c-' + Date.now() + '3', semester: '2nd Semester', code: 'COSC 102', name: 'Computer Programming 1', lec: 2, lab: 1, prereq: 'COSC 101' },
-            { id: 'c-' + Date.now() + '4', semester: '3rd Semester', code: 'COSC 103', name: 'Computer Programming 2', lec: 2, lab: 1, prereq: 'COSC 102' }
-        ] : [];
-
-        state.maps.unshift({
-            id: newId,
-            assignedStudentEmail: student ? student.email : '',
-            assignedStudentName: student ? this.formatFullName(student) : 'General Template',
-            assignedStudentNo: student ? student.studentNumber : 'N/A',
-            program: program || 'BSCS',
-            fullName: program === 'BSIT' ? 'Bachelor of Science in Information Technology' : 'Bachelor of Science in Computer Science',
-            sy: '25-26',
-            sem: semester.includes('2nd') ? '2nd' : '1st',
-            status: 'APPROVED',
-            active: false,
-            courses
-        });
-
-        this.saveState(state);
-        window.location.href = `/Curriculum/Builder?id=${newId}`;
-    },
-
-    upsertCourse(mapId, courseData) {
-        const state = this.getState();
-        const admin = this.getActiveUser(state);
-        if (!admin || admin.role !== 'admin') return;
-
-        const map = state.maps.find(m => m.id === mapId) || state.maps[0];
-        if (!map) return;
-
-        if (courseData.id) {
-            const idx = map.courses.findIndex(c => c.id === courseData.id);
-            if (idx > -1) map.courses[idx] = { ...map.courses[idx], ...courseData };
+        if (course.id) {
+            const i = map.courses.findIndex(c => c.id === course.id);
+            if (i > -1) map.courses[i] = { ...map.courses[i], ...course };
         } else {
-            map.courses.push({ ...courseData, id: 'c-' + Date.now() });
+            map.courses.push({ ...course, id: `${program.toLowerCase()}-${Date.now()}` });
         }
         this.saveState(state);
+        return { ok: true };
     },
 
-    deleteCourse(mapId, courseId) {
+    deleteProgramCourse(program, courseId) {
         const state = this.getState();
-        const admin = this.getActiveUser(state);
-        if (!admin || admin.role !== 'admin') return;
-
-        const map = state.maps.find(m => m.id === mapId) || state.maps[0];
+        if (!this.isStaff(this.getActiveUser(state))) return;
+        const map = state.programMaps[program];
         if (!map) return;
         map.courses = map.courses.filter(c => c.id !== courseId);
         this.saveState(state);
     },
 
-    setActiveMap(mapId) {
+    getStudentEffectiveCourses(state, student) {
+        const progCourses = state.programMaps[student.program]?.courses || [];
+        const byCode = new Map(progCourses.map(c => [c.code.toUpperCase(), c]));
+        (student.passedCourseSnapshot || []).forEach(snap => {
+            const key = snap.code.toUpperCase();
+            if (!byCode.has(key)) byCode.set(key, { ...snap, removedFromProgram: true });
+        });
+        return [...byCode.values()];
+    },
+
+    updateStudentRecord(studentEmail, updates) {
         const state = this.getState();
-        state.maps.forEach(m => m.active = (m.id === mapId));
+        if (!this.isStaff(this.getActiveUser(state))) return { ok: false, message: 'Staff only.' };
+        const student = state.accounts.find(a => a.email === studentEmail && a.role === 'student');
+        if (!student) return { ok: false, message: 'Student not found.' };
+        Object.assign(student, updates);
+        this.saveState(state);
+        return { ok: true };
+    },
+
+    setStudentCourseTag(studentEmail, courseCode, tag) {
+        const state = this.getState();
+        if (!this.isStaff(this.getActiveUser(state))) return;
+        const student = state.accounts.find(a => a.email === studentEmail && a.role === 'student');
+        if (!student) return;
+
+        const upper = courseCode.toUpperCase();
+        student.passedCourseCodes = (student.passedCourseCodes || []).filter(c => c.toUpperCase() !== upper);
+        student.failedCourseCodes = (student.failedCourseCodes || []).filter(c => c.toUpperCase() !== upper);
+
+        if (tag === 'passed') {
+            student.passedCourseCodes.push(upper);
+            const progCourse = (state.programMaps[student.program]?.courses || []).find(c => c.code.toUpperCase() === upper);
+            student.passedCourseSnapshot = student.passedCourseSnapshot || [];
+            if (progCourse && !student.passedCourseSnapshot.some(x => x.code.toUpperCase() === upper)) {
+                student.passedCourseSnapshot.push({ ...progCourse });
+            }
+        } else if (tag === 'failed') {
+            student.failedCourseCodes.push(upper);
+        }
         this.saveState(state);
     },
 
-    deleteMap(mapId) {
+    updateAdminProfile({ firstName, middleName, lastName, campus, department }) {
         const state = this.getState();
-        const admin = this.getActiveUser(state);
-        if (!admin || admin.role !== 'admin') return;
-        state.maps = state.maps.filter(m => m.id !== mapId);
+        const actor = this.getActiveUser(state);
+        if (!this.isStaff(actor)) return;
+        if (firstName) actor.firstName = firstName.trim();
+        actor.middleName = (middleName || '').trim();
+        if (lastName) actor.lastName = lastName.trim();
+        if (campus) actor.campus = campus.trim();
+        if (department) actor.department = department.trim();
         this.saveState(state);
     },
 
-    updateProfile({ firstName, middleName, lastName, campus, program }) {
+    upsertAnnouncement({ id, title, body, date }) {
         const state = this.getState();
-        const user = this.getActiveUser(state);
-        if (!user) return;
-        if (firstName) user.firstName = firstName.trim();
-        user.middleName = (middleName || '').trim();
-        if (lastName) user.lastName = lastName.trim();
-        if (campus) user.campus = campus.trim();
-        if (program && user.role === 'student') user.program = program;
+        if (!this.isStaff(this.getActiveUser(state))) return;
+        if (id) {
+            const ann = state.announcements.find(a => a.id === id);
+            if (ann) Object.assign(ann, { title, body, date });
+        } else {
+            state.announcements.unshift({ id: 'ann-' + Date.now(), title, body, date, archived: false });
+        }
+        this.saveState(state);
+    },
+
+    toggleArchiveAnnouncement(id) {
+        const state = this.getState();
+        if (!this.isStaff(this.getActiveUser(state))) return;
+        const ann = state.announcements.find(a => a.id === id);
+        if (ann) ann.archived = !ann.archived;
+        this.saveState(state);
+    },
+
+    createTicket({ subject, message }) {
+        const state = this.getState();
+        const student = this.getActiveUser(state);
+        if (!student || student.role !== 'student') return { ok: false, message: 'Students only.' };
+
+        state.supportTickets.unshift({
+            id: 'TKT-' + Date.now().toString().slice(-5),
+            college: 'CCIS',
+            stage: 'CCIS_ADMIN',
+            status: 'OPEN',
+            studentEmail: student.email,
+            studentName: this.formatFullName(student),
+            studentNumber: student.studentNumber,
+            subject: subject.trim(),
+            message: message.trim(),
+            createdAt: new Date().toLocaleString(),
+            resolvedAt: null,
+            replies: []
+        });
+        this.saveState(state);
+        return { ok: true };
+    },
+
+    escalateTicketToRegistrar(ticketId, note) {
+        const state = this.getState();
+        const actor = this.getActiveUser(state);
+        if (!actor || actor.role !== 'admin') return;
+        const t = state.supportTickets.find(x => x.id === ticketId && x.status === 'OPEN');
+        if (!t) return;
+        t.stage = 'REGISTRAR';
+        t.replies.push({
+            author: `${this.formatFullName(actor)} (CCIS Admin)`,
+            text: `Escalated to Registrar: ${note || 'Requires registrar action.'}`,
+            at: new Date().toLocaleString()
+        });
+        this.saveState(state);
+    },
+
+    replyTicket(ticketId, text) {
+        const state = this.getState();
+        const actor = this.getActiveUser(state);
+        if (!this.isStaff(actor)) return;
+        const t = state.supportTickets.find(x => x.id === ticketId);
+        if (!t) return;
+        t.replies.push({
+            author: `${this.formatFullName(actor)} (${actor.role === 'registrar' ? 'Registrar' : 'CCIS Admin'})`,
+            text: text.trim(),
+            at: new Date().toLocaleString()
+        });
+        this.saveState(state);
+    },
+
+    resolveTicket(ticketId) {
+        const state = this.getState();
+        const actor = this.getActiveUser(state);
+        if (!this.isStaff(actor)) return;
+        const t = state.supportTickets.find(x => x.id === ticketId);
+        if (!t) return;
+        t.status = 'RESOLVED';
+        t.resolvedAt = new Date().toLocaleString();
         this.saveState(state);
     }
 };
