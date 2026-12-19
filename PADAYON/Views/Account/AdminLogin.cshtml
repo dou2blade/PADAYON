@@ -5,12 +5,15 @@
 <link rel="stylesheet" href="~/css/global.css" />
 <link rel="stylesheet" href="~/css/auth.css" />
 <body>
-    <div style="display: flex; min-height: 100vh;">
-        <section style="flex: 1; border-right: 1px solid #999; padding: 32px; display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="container">
+        <section class="left-panel">
             <div><strong>[PADAYON STAFF]</strong></div>
-            <p><a href="/Account/Login">← Back to Student Login</a></p>
+            <div class="tab-buttons">
+                <a href="/Account/Login" class="tab">Student Login</a>
+                <a href="#" class="tab active">CCIS Admins</a>
+            </div>
         </section>
-        <section style="flex: 1; padding: 32px;">
+        <section class="right-panel">
             <h1>REGISTRAR & CCIS ADMIN LOGIN</h1>
             <div id="loginError" style="color: red; margin-bottom: 12px;"></div>
             <form onsubmit="handleLogin(event)">
