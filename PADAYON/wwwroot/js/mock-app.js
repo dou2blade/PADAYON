@@ -183,33 +183,35 @@ const MockApp = {
     evaluateCourseNode(student, course, allCourses) {
         const passed = new Set((student.passedCourseCodes || []).map(c => c.toUpperCase()));
         const failed = new Set((student.failedCourseCodes || []).map(c => c.toUpperCase()));
+        const enrolled = new Set((student.enrolledCourseCodes || []).map(c => c.toUpperCase()));
         const codeUpper = course.code.toUpperCase();
 
         if (passed.has(codeUpper)) {
             return { status: 'PASSED', reason: student.isTransferee ? 'Credited / Passed' : 'Subject Passed' };
         }
-        if (failed.has(codeUpper)) {
-            return { status: 'FAILED', reason: 'Failed — Must retake' };
+        if (enrolled.has(codeUpper)) {
+            return { status: 'TAKING', reason: student.enrollmentConfirmed ? 'Currently Enrolled (Confirmed)' : 'Currently Enrolled (Pending Confirmation)' };
         }
 
         const prereqs = (course.prereq || '')
             .split(',').map(p => p.trim()).filter(p => p && p.toLowerCase() !== 'none');
 
-        if (!prereqs.length) {
-            return { status: 'ELIGIBLE', reason: 'No prerequisites' };
+        if (prereqs.length) {
+            const failedPrereqs = prereqs.filter(p => failed.has(p.toUpperCase()));
+            if (failedPrereqs.length) {
+                return { status: 'BLOCKED', reason: `Prerequisite failed: ${failedPrereqs.join(', ')}` };
+            }
+            const missing = prereqs.filter(p => !passed.has(p.toUpperCase()));
+            if (missing.length) {
+                return { status: 'BLOCKED', reason: `Prerequisite not yet passed: ${missing.join(', ')}` };
+            }
         }
 
-        const failedPrereqs = prereqs.filter(p => failed.has(p.toUpperCase()));
-        if (failedPrereqs.length) {
-            return { status: 'BLOCKED', reason: `Prerequisite failed: ${failedPrereqs.join(', ')}` };
+        if (failed.has(codeUpper)) {
+            return { status: 'ELIGIBLE', reason: 'Failed previously — Eligible to retake' };
         }
 
-        const missing = prereqs.filter(p => !passed.has(p.toUpperCase()));
-        if (missing.length) {
-            return { status: 'BLOCKED', reason: `Missing prerequisites: ${missing.join(', ')}` };
-        }
-
-        return { status: 'ELIGIBLE', reason: `Prerequisites met: ${prereqs.join(', ')}` };
+        return { status: 'ELIGIBLE', reason: prereqs.length ? `Prerequisites passed: ${prereqs.join(', ')}` : 'No prerequisites' };
     },
 
     setStudentEnrollment(courseCode, enroll) {
@@ -414,5 +416,13 @@ const MockApp = {
         t.status = 'RESOLVED';
         t.resolvedAt = new Date().toLocaleString();
         this.saveState(state);
+    },
+
+    getMapCourseTag(student, course, allCourses) {
+        const ev = this.evaluateCourseNode(student, course, allCourses);
+        if (ev.status === 'PASSED') return 'PASSED';
+        if (ev.status === 'TAKING') return 'TAKING';
+        if (ev.status === 'BLOCKED') return 'BLOCKED';
+        return 'ELIGIBLE';
     }
 };

@@ -21,6 +21,8 @@ namespace Padayon.Controllers
     {
         public IActionResult MyMaps() => View();
         public IActionResult Builder() => View();
+        public IActionResult Enrollment() => View();
+        public IActionResult Subjects() => View();
     }
 
     public class SupportController : Controller
