@@ -1,0 +1,23 @@
+.container {
+    display: flex;
+    width: 100%;
+    max-width: 1000vh;
+    min-height: 100vh;
+    background: var(--white);
+    overflow: hidden;
+    border-radius: 6px
+}
+
+.left-panel {
+    position: relative;
+    flex: 1.1;
+    background-color: var(--maroon);
+}
+
+.right-panel {
+    flex: 1;
+    background-color: var(--white);
+    justify-content: center;
+    align-items: center;
+    padding: 40px 60px;
+}
