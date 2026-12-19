@@ -30,7 +30,10 @@ public class CourseNetworkController : Controller
         {
             ProgramCode = c.ProgramCode,
             CourseCode = c.CourseCode,
-            Title = c.Title
+            Title = c.Title,
+            Units = c.Units,
+            Classification = c.Classification,
+            Term = c.Term
         }).ToList();
 
         viewModel.Edges = prerequisites.Select(p => new CourseEdge
@@ -45,6 +48,76 @@ public class CourseNetworkController : Controller
         return View(viewModel);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> SimulateFailure(string failedCourse)
+    {
+        if (string.IsNullOrEmpty(failedCourse))
+        {
+            return BadRequest(new { message = "Please select a course." });
+        }
+
+        var courses = await _context.Courses.ToListAsync();
+
+        var prerequisites = await _context.CoursePrerequisites.ToListAsync();
+
+        var adjacencyList = courses.ToDictionary(
+            c => $"{c.ProgramCode}|{c.CourseCode}",
+            c => new List<string>()
+        );
+
+        foreach (var prerequisite in prerequisites)
+        {
+            string source = $"{prerequisite.PrerequisiteProgramCode}|{prerequisite.PrerequisiteCourseCode}";
+            string target = $"{prerequisite.ProgramCode}|{prerequisite.CourseCode}";
+
+            adjacencyList[source].Add(target);
+        }
+
+        if (!adjacencyList.ContainsKey(failedCourse))
+        {
+            return NotFound(new { message = "Course not found." });
+        }
+
+        var affectedCourses = new HashSet<string>();
+
+        var visited = new HashSet<string>();
+
+        DFS(failedCourse);
+
+        var affectedDetails = courses
+            .Where(c => affectedCourses.Contains(
+                $"{c.ProgramCode}|{c.CourseCode}"
+            ))
+            .Select(c => new
+            {
+                c.ProgramCode,
+                c.CourseCode,
+                c.Title,
+                c.Units,
+                c.Classification,
+                c.Term
+            })
+            .ToList();
+
+        return Json(new
+        {
+            affectedCourses = affectedDetails
+        });
+
+        void DFS(string current)
+        {
+            visited.Add(current);
+
+            foreach (var neighbor in adjacencyList[current])
+            {
+                if (!visited.Contains(neighbor))
+                {
+                    affectedCourses.Add(neighbor);
+                    DFS(neighbor);
+                }
+            }
+        }
+    }
 
     private bool HasCycle(CourseNetworkViewModel network)
     {

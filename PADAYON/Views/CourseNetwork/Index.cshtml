@@ -99,6 +99,59 @@
         style="width: 100%; height: 600px; border: 1px solid #dee2e6; border-radius: 8px;">
     </div>
 
+    <div id="courseDetails"
+        style="margin-top: 20px; padding: 20px; border: 1px solid #dee2e6; border-radius: 8px; display: none;">
+
+        <h4>Course Details</h4>
+
+        <p><strong>Program Code:</strong> <span id="detailProgramCode"></span></p>
+        <p><strong>Course Code:</strong> <span id="detailCourseCode"></span></p>
+        <p><strong>Title:</strong> <span id="detailTitle"></span></p>
+        <p><strong>Units:</strong> <span id="detailUnits"></span></p>
+        <p><strong>Classification:</strong> <span id="detailClassification"></span></p>
+        <p><strong>Term:</strong> <span id="detailTerm"></span></p>
+
+    </div>
+
+    <div style="margin-top: 20px; padding: 20px; border: 1px solid #dee2e6; border-radius: 8px;">
+
+        <h4>Course Failure Simulation</h4>
+
+        <p>Select a course to simulate its failure and identify affected courses.</p>
+
+        <div class="mb-3">
+            <label for="failedCourse" class="form-label">
+                Select Failed Course
+            </label>
+
+            <select id="failedCourse" class="form-select">
+                <option value="">-- Select a Course --</option>
+
+                @foreach (var course in Model.Nodes)
+                {
+                    <option value="@($"{course.ProgramCode}|{course.CourseCode}")">
+                        @course.ProgramCode - @course.CourseCode - @course.Title
+                    </option>
+                }
+            </select>
+        </div>
+
+    <button id="simulateFailure" class="btn btn-danger">
+        Simulate Failure
+    </button>
+
+    </div>
+    <div id="simulationResults"
+        style="margin-top: 20px; padding: 20px; border: 1px solid #dee2e6; border-radius: 8px; display: none;">
+
+        <h4>Simulation Results</h4>
+
+        <div id="simulationMessage"></div>
+
+        <ul id="affectedCoursesList"></ul>
+
+    </div>
+
 </div>
 
 
@@ -112,7 +165,13 @@
             {
                 id = $"{n.ProgramCode}|{n.CourseCode}",
                 label = $"{n.ProgramCode} - {n.CourseCode}\n{n.Title}",
-                title = $"{n.ProgramCode} - {n.CourseCode} - {n.Title}"
+                title = $"{n.ProgramCode} - {n.CourseCode} - {n.Title}",
+                programCode = n.ProgramCode,
+                courseCode = n.CourseCode,
+                courseTitle = n.Title,
+                units = n.Units,
+                classification = n.Classification,
+                term = n.Term
             })
         ))
     );
@@ -164,8 +223,19 @@
             }
         },
 
+        layout: {
+            hierarchical: {
+                enabled: true,
+                direction: "UD",
+                sortMethod: "directed",
+                levelSeparation: 150,
+                nodeSpacing: 180,
+                treeSpacing: 200
+            }
+        },
+
         physics: {
-            enabled: true
+            enabled: false
         },
 
         interaction: {
@@ -177,10 +247,22 @@
 
     const container = document.getElementById("courseNetwork");
 
-    const network = new vis.Network(
-        container,
-        data,
-        options
-    );
+    const network = new vis.Network(container, data, options);
+
+    network.on("click", function (params) {
+        if (params.nodes.length > 0) {
+
+            const selectedNode = nodes.get(params.nodes[0]);
+
+            document.getElementById("courseDetails").style.display = "block";
+            document.getElementById("detailProgramCode").textContent = selectedNode.programCode;
+            document.getElementById("detailCourseCode").textContent = selectedNode.courseCode;
+            document.getElementById("detailTitle").textContent = selectedNode.courseTitle;
+            document.getElementById("detailUnits").textContent = selectedNode.units;
+            document.getElementById("detailClassification").textContent = selectedNode.classification;
+            document.getElementById("detailTerm").textContent = selectedNode.term;
+
+        }
+    });
 </script>
 

@@ -17,6 +17,12 @@ public class CourseNode
     public string CourseCode { get; set; } = string.Empty;
 
     public string Title { get; set; } = string.Empty;
+
+    public int Units { get; set; }
+
+    public string Classification { get; set; } = string.Empty;
+    
+    public int Term { get; set; }
 }
 
 public class CourseEdge
