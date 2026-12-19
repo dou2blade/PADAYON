@@ -1,0 +1,186 @@
+
+@model PADAYON.ViewModels.CourseNetworkViewModel
+
+@{
+    ViewData["Title"] = "Course Prerequisite Network";
+}
+
+<div class="container mt-4">
+
+    <h2>Course Prerequisite Network</h2>
+
+    <p class="text-muted">
+        Visual representation of course prerequisite relationships.
+    </p>
+
+    <hr />
+
+    <h4>Network Information</h4>
+
+    @if (Model.HasCycle)
+    {
+        <div class="alert alert-danger">
+            <strong>Invalid Network:</strong>
+            A cycle was detected in the Course Prerequisite Network.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success">
+            <strong>Valid DAG:</strong>
+            No cycles were detected in the Course Prerequisite Network.
+        </div>
+    }
+
+    <p>
+        Total Courses: @Model.Nodes.Count
+    </p>
+
+    <p>
+        Total Prerequisite Relationships: @Model.Edges.Count
+    </p>
+
+    <hr />
+
+    <h4>Courses (Nodes)</h4>
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Program Code</th>
+                <th>Course Code</th>
+                <th>Title</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var node in Model.Nodes)
+            {
+                <tr>
+                    <td>@node.ProgramCode</td>
+                    <td>@node.CourseCode</td>
+                    <td>@node.Title</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h4>Prerequisite Relationships (Edges)</h4>
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Prerequisite Course (Source)</th>
+                <th>Dependent Course (Target)</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var edge in Model.Edges)
+            {
+                <tr>
+                    <td>@edge.Source</td>
+                    <td>@edge.Target</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <hr />
+
+    <h4>Interactive Course Prerequisite Network</h4>
+
+    <p class="text-muted">
+        Drag the nodes, zoom in or out, and follow the arrows
+        to explore course dependencies.
+    </p>
+
+    <div id="courseNetwork"
+        style="width: 100%; height: 600px; border: 1px solid #dee2e6; border-radius: 8px;">
+    </div>
+
+</div>
+
+
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+
+
+<script>
+    const nodes = new vis.DataSet(
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.Nodes.Select(n => new
+            {
+                id = $"{n.ProgramCode}|{n.CourseCode}",
+                label = $"{n.ProgramCode} - {n.CourseCode}\n{n.Title}",
+                title = $"{n.ProgramCode} - {n.CourseCode} - {n.Title}"
+            })
+        ))
+    );
+
+    const edges = new vis.DataSet(
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.Edges.Select(e => new
+            {
+                from = e.Source,
+                to = e.Target,
+                arrows = "to"
+            })
+        ))
+    );
+
+    const data = {
+        nodes: nodes,
+        edges: edges
+    };
+
+    const options = {
+        nodes: {
+            shape: "box",
+            margin: 12,
+            font: {
+                size: 14,
+                face: "Arial"
+            },
+            color: {
+                background: "#D3AF37",
+                border: "#001C47",
+                highlight: {
+                    background: "#F1D77A",
+                    border: "#001C47"
+                }
+            }
+        },
+
+        edges: {
+            arrows: {
+                to: {
+                    enabled: true,
+                    scaleFactor: 0.8
+                }
+            },
+            color: "#001C47",
+            smooth: {
+                type: "cubicBezier"
+            }
+        },
+
+        physics: {
+            enabled: true
+        },
+
+        interaction: {
+            hover: true,
+            navigationButtons: true,
+            keyboard: true
+        }
+    };
+
+    const container = document.getElementById("courseNetwork");
+
+    const network = new vis.Network(
+        container,
+        data,
+        options
+    );
+</script>
+
