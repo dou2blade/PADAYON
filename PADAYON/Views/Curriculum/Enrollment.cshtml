@@ -1,0 +1,74 @@
+@{ ViewData["Title"] = "Enrollment"; }
+
+<h1>COURSE ENROLLMENT</h1>
+<p id="enrollStatusBanner"></p>
+<div id="enrollConfirmBar" style="margin-bottom: 14px;"></div>
+<div id="enrollCoursesList"></div>
+
+@section Scripts {
+<script>
+    const student = MockApp.requireRole('student');
+    if (!student) throw new Error('Unauthorized');
+
+    function renderEnrollment() {
+        const state = MockApp.getState();
+        const u = MockApp.getActiveUser(state);
+        const courses = MockApp.getStudentEffectiveCourses(state, u);
+        const enrolled = new Set((u.enrolledCourseCodes || []).map(c => c.toUpperCase()));
+        const isOpen = Boolean(state.enrollmentOpen);
+        const isLocked = Boolean(u.enrollmentConfirmed);
+        const canInteract = isOpen && !isLocked;
+
+        enrollStatusBanner.textContent = !isOpen
+            ? `Enrollment period is currently CLOSED (${state.currentSemester} SY ${state.currentSchoolYear}). View-only mode.`
+            : (isLocked
+                ? `Enrollment is CONFIRMED and LOCKED for ${state.currentSemester} SY ${state.currentSchoolYear}.`
+                : `Enrollment period is OPEN for ${state.currentSemester} SY ${state.currentSchoolYear}.`);
+
+        enrollConfirmBar.innerHTML = canInteract
+            ? `<button type="button" onclick="confirmEnrollment()">Confirm & Lock Enrolled Courses</button>`
+            : '';
+
+        enrollCoursesList.innerHTML = courses
+            .filter(c => {
+                const code = c.code.toUpperCase();
+                const ev = MockApp.evaluateCourseNode(u, c, courses);
+                return ev.status === 'ELIGIBLE' || enrolled.has(code);
+            })
+            .map(c => {
+                const code = c.code.toUpperCase();
+                const ev = MockApp.evaluateCourseNode(u, c, courses);
+                const isEnrolled = enrolled.has(code);
+
+                let actionHtml = '';
+                if (canInteract && (ev.status === 'ELIGIBLE' || isEnrolled)) {
+                    actionHtml = `<button type="button" onclick="toggleCourse('${code}', ${!isEnrolled})">${isEnrolled ? 'Drop' : 'Enroll'}</button>`;
+                }
+
+                return `
+                    <div style="border: 1px solid #999; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong>${code}</strong> - ${c.name}<br />
+                            <small>Year ${c.year} • ${c.semester} • Prereq: ${c.prereq || 'None'} • ${ev.reason}</small>
+                        </div>
+                        <div><strong>[${ev.status}]</strong> ${actionHtml}</div>
+                    </div>
+                `;
+            }).join('');
+    }
+
+    function toggleCourse(code, enroll) {
+        const res = MockApp.setStudentEnrollment(code, enroll);
+        if (!res.ok) alert(res.message);
+        renderEnrollment();
+    }
+
+    function confirmEnrollment() {
+        if (!confirm('Once confirmed, you cannot change your enrolled courses. Proceed?')) return;
+        MockApp.confirmStudentEnrollment();
+        renderEnrollment();
+    }
+
+    renderEnrollment();
+</script>
+}
