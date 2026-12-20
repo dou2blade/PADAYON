@@ -39,6 +39,7 @@
     } else {
         progPicker.value = me.program;
         progPicker.disabled = true;
+        
     }
 
     function termsForYear(y) {
@@ -53,10 +54,30 @@
         if (selected && ts.includes(selected)) cSem.value = selected;
     }
 
+    function getCourseTag(student, course, allCourses) {
+        if (!student) return null;
+        const ev = MockApp.evaluateCourseNode(student, course, allCourses);
+        const status = (ev.status || '').toUpperCase();
+        const styles = {
+            PASSED: 'background:#d1e7dd; color:#0f5132; border:1px solid #badbcc;',
+            TAKING: 'background:#cff4fc; color:#055160; border:1px solid #b6effb;',
+            BLOCKED: 'background:#f8d7da; color:#842029; border:1px solid #f1aeb5;',
+            ELIGIBLE: 'background:#fff3cd; color:#664d03; border:1px solid #ffecb5;'
+        };
+        return {
+            status,
+            reason: ev.reason || '',
+            style: styles[status] || ''
+        };
+    }
+
     function renderMap() {
         const state = MockApp.getState();
         const prog = progPicker.value;
         const courses = state.programMaps[prog]?.courses || [];
+        const tagStudent = isStaff
+            ? (state.accounts.find(a => a.role === 'student' && a.program === prog) || state.accounts.find(a => a.role === 'student') || null)
+            : me;
         let html = '';
         for (let y = 1; y <= 4; y++) {
             html += `<fieldset style="margin-bottom:12px;"><legend><strong>Year ${y}</strong></legend><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;">`;
@@ -64,7 +85,14 @@
                 const list = courses.filter(c => Number(c.year) === y && c.semester === sem);
                 html += `<div style="background:#f8f9fa; padding:8px; border:1px solid #ddd;">
                     <strong>${sem}</strong><br/>
-                    ${list.map(c => `<div style="border:1px solid #bbb; background:#fff; padding:6px; margin:6px 0; cursor:pointer;" onclick='pickNode(${JSON.stringify(c)})'><strong>${c.code}</strong> - ${c.name}<br/><small>Prereq: ${c.prereq || 'None'}</small></div>`).join('')}
+                    ${list.map(c => {
+                        const tag = getCourseTag(tagStudent, c, courses);
+                        const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
+                        return `<div style="border:1px solid #bbb; background:#fff; padding:6px; margin:6px 0; cursor:pointer; display:flex; justify-content:space-between; align-items:flex-start; gap:6px;" onclick='pickNode(${safeJson})'>
+                            <div><strong>${c.code}</strong> - ${c.name}<br/><small>Prereq: ${c.prereq || 'None'}</small></div>
+                            ${tag ? `<span title="${tag.reason}" style="${tag.style} display:inline-block; border-radius:10px; padding:2px 7px; font-size:11px; font-weight:bold; white-space:nowrap;">${tag.status}</span>` : ''}
+                        </div>`;
+                    }).join('')}
                     ${isStaff ? `<button type="button" onclick="newNode(${y},'${sem}')">+ Add</button>` : ''}
                 </div>`;
             });

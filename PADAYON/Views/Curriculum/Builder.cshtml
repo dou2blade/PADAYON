@@ -62,13 +62,21 @@
         if (selected && ts.includes(selected)) cSem.value = selected;
     }
 
-    function getCourseTagText(student, course, allCourses) {
-        if (!student) return '';
-        const status = (typeof MockApp.getMapCourseTag === 'function'
-            ? MockApp.getMapCourseTag(student, course, allCourses)
-            : MockApp.evaluateCourseNode(student, course, allCourses).status || '').toLowerCase();
-        if (status === 'passed' || status === 'taking' || status === 'blocked') return status;
-        return '';
+    function getCourseTag(student, course, allCourses) {
+        if (!student) return null;
+        const ev = MockApp.evaluateCourseNode(student, course, allCourses);
+        const status = (ev.status || '').toUpperCase();
+        const styles = {
+            PASSED: 'background:#d1e7dd; color:#0f5132; border:1px solid #badbcc;',
+            TAKING: 'background:#cff4fc; color:#055160; border:1px solid #b6effb;',
+            BLOCKED: 'background:#f8d7da; color:#842029; border:1px solid #f1aeb5;',
+            ELIGIBLE: 'background:#fff3cd; color:#664d03; border:1px solid #ffecb5;'
+        };
+        return {
+            status,
+            reason: ev.reason || '',
+            style: styles[status] || ''
+        };
     }
 
     function renderMap() {
@@ -87,11 +95,11 @@
                 html += `<div style="background: #f8f9fa; padding: 8px; border: 1px solid #ddd;">
                     <strong>${sem}</strong><br/>
                     ${list.map(c => {
-                        const tagText = getCourseTagText(tagStudent, c, courses);
-                        const safeJson = JSON.stringify(c).replace(/'/g, ''');
+                        const tag = getCourseTag(tagStudent, c, courses);
+                        const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
                         return `<div style="border: 1px solid #bbb; background: #fff; padding: 6px; margin: 6px 0; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;" onclick='pickNode(${safeJson})'>
                             <div><strong>${c.code}</strong> - ${c.name}<br/><small>Prereq: ${c.prereq || 'None'}</small></div>
-                            ${tagText ? `<small>${tagText}</small>` : ''}
+                            ${tag ? `<span title="${tag.reason}" style="${tag.style} display:inline-block; border-radius:10px; padding:2px 7px; font-size:11px; font-weight:bold; white-space:nowrap;">${tag.status}</span>` : ''}
                         </div>`;
                     }).join('')}
                     ${isStaff ? `<button type="button" onclick="newNode(${y},'${sem}')">+ Add</button>` : ''}
