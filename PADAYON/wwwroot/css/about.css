@@ -33,7 +33,7 @@
 .about-section .dash-header p {
     margin-top: 6px;
     font-size: 0.95rem;
-    color: #555;
+    color: var(--darker-grey-2);
 }
 
 .about-section .dash-card {

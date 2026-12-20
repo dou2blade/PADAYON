@@ -1,6 +1,11 @@
-@{ ViewData["Title"] = "Program Builder"; }
-<h1>Program Curriculum Builder</h1>
-<div style="margin-bottom: 12px;">
+@{ ViewData["Title"] = "My Maps"; }
+
+<div class="dash-header">
+    <h1>Program Curriculum Builder</h1>
+</div>
+
+<div class="builder-toolbar">
+    <label for="progPicker">Program: </label>    
     <select id="progPicker" onchange="renderMap()">
         <option>BSCS</option>
         <option>BSIT</option>
@@ -9,8 +14,8 @@
 
 <div id="mapCanvas"></div>
 
-<dialog id="courseNodeDialog" style="width: 420px; max-width: 95vw;">
-    <form onsubmit="saveNode(event)" style="display: flex; flex-direction: column; gap: 6px;">
+<dialog id="courseNodeDialog" class="profile-dialog">
+    <form onsubmit="saveNode(event)">
         <h3 id="nodeDialogTitle">Course Node</h3>
         <input type="hidden" id="cId" />
         <label for="cYear">Year:<select id="cYear" onchange="syncSems()">
@@ -19,8 +24,8 @@
             <option value="3">Year 3</option>
             <option value="4">Year 4</option>
         </select></label>
+
         <label for="cSem">Semester:<select id="cSem"></select></label>
-        
         <label for="cUnits">Units:<input id="cUnits" type="number" min="0" max="5"/></label>
         <label for="cCode">Code:<input id="cCode" placeholder="Code" required /></label>
         <label for="cName">Name:<input id="cName" placeholder="Name" required /></label>
@@ -29,10 +34,10 @@
             <option>LEC</option>
         </select></label>
         <label for="cPrereq">Prerequisite:<input id="cPrereq" placeholder="Prereq or None" /></label>
-        <div id="nodeFormActions" style="display: flex; gap: 8px; margin-top: 6px;">
-            <button type="submit" id="saveNodeBtn">Save Course</button>
-            <button type="button" id="delBtn" style="display: none;" onclick="delNode()">Delete</button>
-            <button type="button" onclick="courseNodeDialog.close()">Cancel</button>
+        <div id="nodeFormActions" class="dialog-actions">
+            <button type="submit" id="saveNodeBtn" class="btn-builder-danger">Save Course</button>
+            <button type="button" id="delBtn" class="btn-profile-secondary" onclick="delNode()">Delete</button>
+            <button type="button" class="btn-profile-primary" onclick="courseNodeDialog.close()">Cancel</button>
         </div>
     </form>
 </dialog>
@@ -69,16 +74,16 @@
         if (!student) return null;
         const ev = MockApp.evaluateCourseNode(student, course, allCourses);
         const status = (ev.status || '').toUpperCase();
-        const styles = {
-            PASSED: 'background:#d1e7dd; color:#0f5132; border:1px solid #badbcc;',
-            TAKING: 'background:#cff4fc; color:#055160; border:1px solid #b6effb;',
-            BLOCKED: 'background:#f8d7da; color:#842029; border:1px solid #f1aeb5;',
-            ELIGIBLE: 'background:#fff3cd; color:#664d03; border:1px solid #ffecb5;'
+        const statusClasses = {
+            PASSED: 'node-status-passed',
+            TAKING: 'node-status-taking',
+            BLOCKED: 'node-status-blocked',
+            ELIGIBLE: 'node-status-eligible'
         };
         return {
             status,
             reason: ev.reason || '',
-            style: styles[status] || ''
+            cls: statusClasses[status]|| ''
         };
     }
 
@@ -90,23 +95,26 @@
 
         let html = '';
         for (let y = 1; y <= 4; y++) {
-            html += `<fieldset style="margin-bottom: 12px;"><legend><strong>Year ${y}</strong></legend><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">`;
+            html += `<div class="dash-card builder-year-card"><h3 class="card-title year">Year ${y}</h3><div class="semester-grid">`;
             termsForYear(y).forEach(sem => {
                 const list = courses.filter(c => Number(c.year) === y && c.semester === sem);
-                html += `<div style="background: #f8f9fa; padding: 8px; border: 1px solid #ddd;">
-                    <strong>${sem}</strong><br/>
+                html += `<div class="semester-col">
+                    <div class="semester-title">${sem}</div>
                     ${list.map(c => {
                         const tag = getCourseTag(tagStudent, c, courses);
                         const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
-                        return `<div style="border: 1px solid #bbb; background: #fff; padding: 6px; margin: 6px 0; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;" onclick='pickNode(${safeJson})'>
-                            <div><strong>${c.code}</strong> - ${c.name}<br/><small>${c.type || 'LEC'} • ${Number(c.units || 0)} unit(s) • Prereq: ${c.prereq || 'None'}</small></div>
-                            ${tag ? `<span title="${tag.reason}" style="${tag.style} display:inline-block; border-radius:10px; padding:2px 7px; font-size:11px; font-weight:bold; white-space:nowrap;">${tag.status}</span>` : ''}
+                        return `<div class="node-card" onclick='pickNode(${safeJson})'>
+                            <div class="node-info">
+                                <strong>${c.code} - ${c.name}</strong>
+                                <small>${c.type || 'LEC'} • ${Number(c.units || 0)} unit(s) • Prereq: ${c.prereq || 'None'}</small>
+                            </div>
+                            ${tag ? `<span class="course-status ${tag.cls}" title="${tag.reason}">${tag.status}</span>` : ''}
                         </div>`;
                     }).join('')}
-                    ${isStaff ? `<button type="button" onclick="newNode(${y},'${sem}')">+ Add</button>` : ''}
+                    ${isStaff ? `<button type="button" class="btn-add-node" onclick="newNode(${y},'${sem}')">+ Add Course</button>` : ''}
                 </div>`;
             });
-            html += `</div></fieldset>`;
+            html += `</div></div>`;
         }
         mapCanvas.innerHTML = html;
         syncSems();
