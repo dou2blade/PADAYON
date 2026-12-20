@@ -14,8 +14,12 @@ public class CourseNetworkController : Controller
     {
         _context = context;
     }
-    public async Task<IActionResult> Index()
+
+    public async Task<IActionResult> Index(string? academicYear, string? semester)
     {
+        academicYear ??= "2026-2027";
+        semester ??= "First Semester";
+
         var courses = await _context.Courses
             .OrderBy(c => c.ProgramCode)
             .ThenBy(c => c.CourseCode)
@@ -24,28 +28,60 @@ public class CourseNetworkController : Controller
         var prerequisites = await _context.CoursePrerequisites
             .ToListAsync();
 
-        var viewModel = new CourseNetworkViewModel();
+        var offerings = await _context.CourseOfferings
+            .Where(o => o.AcademicYear == academicYear &&
+                        o.Semester == semester)
+            .ToListAsync();
 
-        viewModel.Nodes = courses.Select(c => new CourseNode
+        var viewModel = new CourseNetworkViewModel
         {
-            ProgramCode = c.ProgramCode,
-            CourseCode = c.CourseCode,
-            Title = c.Title,
-            Units = c.Units,
-            Term = c.Term
+            AcademicYear = academicYear,
+            Semester = semester
+        };
+
+        viewModel.Nodes = courses.Select(c =>
+        {
+            var offering = offerings.FirstOrDefault(o =>
+                o.ProgramCode == c.ProgramCode &&
+                o.CourseCode == c.CourseCode);
+
+            return new CourseNode
+            {
+                ProgramCode = c.ProgramCode,
+                CourseCode = c.CourseCode,
+                Title = c.Title,
+                Units = c.Units,
+                Term = c.Term,
+
+                AvailabilityStatus = offering?.AvailabilityStatus
+                    ?? "Not Recorded",
+
+                UnavailabilityReason = offering?.UnavailabilityReason
+            };
         }).ToList();
 
         viewModel.Edges = prerequisites.Select(p => new CourseEdge
         {
             Source = $"{p.PrerequisiteProgramCode}|{p.PrerequisiteCourseCode}",
-
             Target = $"{p.ProgramCode}|{p.CourseCode}"
         }).ToList();
 
         viewModel.HasCycle = HasCycle(viewModel);
+    
+        ViewBag.AcademicYears = await _context.CourseOfferings
+            .Select(o => o.AcademicYear)
+            .Distinct()
+            .OrderByDescending(y => y)
+            .ToListAsync();
+
+        if (!((List<string>)ViewBag.AcademicYears).Contains(academicYear))
+        {
+            ((List<string>)ViewBag.AcademicYears).Add(academicYear);
+        }
 
         return View(viewModel);
     }
+
 
     [HttpGet]
     public async Task<IActionResult> SimulateFailure(string failedCourse)

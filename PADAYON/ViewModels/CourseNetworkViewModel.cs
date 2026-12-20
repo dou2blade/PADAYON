@@ -1,4 +1,3 @@
-
 namespace PADAYON.ViewModels;
 
 public class CourseNetworkViewModel
@@ -8,6 +7,10 @@ public class CourseNetworkViewModel
     public List<CourseEdge> Edges { get; set; } = new();
 
     public bool HasCycle { get; set; }
+
+    public string AcademicYear { get; set; } = string.Empty;
+
+    public string Semester { get; set; } = string.Empty;
 }
 
 public class CourseNode
@@ -21,6 +24,10 @@ public class CourseNode
     public int Units { get; set; }
 
     public int Term { get; set; }
+
+    public string AvailabilityStatus { get; set; } = "Not Recorded";
+
+    public string? UnavailabilityReason { get; set; }
 }
 
 public class CourseEdge
