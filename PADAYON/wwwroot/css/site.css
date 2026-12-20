@@ -29,3 +29,53 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    overflow: hidden;
+}
+.app-shell {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+}
+.app-sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    height: 100vh;
+    border-right: 1px solid #999;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-y: auto;
+    background: #fff;
+}
+.app-content-wrap {
+    flex: 1;
+    min-width: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.app-topbar {
+    flex-shrink: 0;
+    border-bottom: 1px solid #999;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    align-items: center;
+    background: #fff;
+}
+.app-main {
+    flex: 1;
+    padding: 24px;
+    overflow-y: auto;
+    box-sizing: border-box;
+}

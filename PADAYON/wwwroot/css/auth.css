@@ -11,7 +11,7 @@
 .left-panel {
     display: flex;
     position: relative;
-    flex: 1.1;
+    flex: 1.6;
     flex-direction: column;
     justify-content: space-between;
     padding: 36px;
@@ -29,7 +29,7 @@
 .tab-buttons {
     position: absolute; 
     right: 0;
-    top: 9%;
+    top: 10%;
     display: flex;
     flex-direction: column;
     z-index: 10; 
@@ -41,7 +41,7 @@
     border: none;
     background: transparent;
     color: var(--white);
-    font-weight: 700;
+    font-weight: 400;
     font-size: 1.05rem;
     padding: 16px 36px 16px 32px;
     cursor: pointer;
@@ -55,7 +55,85 @@
 }
 
 .tab.active {
+    font-weight: 700;
     background-color: var(--white);
     color: var(--maroon);
     border-radius: 30px 0 0 30px;
+}
+
+.form-wrapper {
+    width: 100%;
+    max-width: 360px;
+}
+
+.form-wrapper h1 {
+    color: var(--maroon);
+    font-size: 2.2rem;
+    line-height: 1.1;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: var(--black);
+    font-size: 0.95rem;
+    margin-bottom: 20px;
+}
+
+form label {
+    display: block;
+    color: var(--maroon);
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+}
+
+form input[type="email"],
+form input[type="password"] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 5px;
+    border: 1.5px solid var(--maroon);
+    margin-bottom: 20px;
+    outline: none;
+    font-size: 0.95rem;
+}
+
+form input[type="email"]:focus,
+form input[type="password"]:focus {
+    border-color: var(--red);
+}
+
+.submit-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+    background-color: var(--maroon);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.submit-btn:hover {
+    background-color: var(--red);
+}
+
+.bottom-text {
+    text-align: center;
+    font-size: 0.85rem;
+    margin-top: 20px;
+    color: #555;
+}
+
+.bottom-text a {
+    color: var(--maroon);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.bottom-text a:hover {
+    text-decoration: underline;
+    color: var(--red);
 }

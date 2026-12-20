@@ -12,18 +12,25 @@
                 <p>Accounts are issued by the institution.</p>
             </div>
             <div class="tab-buttons">
-                <a href="#" class="tab active">Student Login
+                <a href="#" class="tab active">Student Login</a>
                 <a href="/Account/AdminLogin" class="tab">CCIS Admins</a>
             </div>
         </section>
         <section class="right-panel">
-            <h1>STUDENT LOGIN</h1>
-            <div id="loginError" style="color: red; margin-bottom: 12px;"></div>
-            <form onsubmit="handleLogin(event)">
-                <input type="email" id="Email" placeholder="Student email" required /><br /><br />
-                <input type="password" id="Password" placeholder="Password" required /><br /><br />
-                <button type="submit">SIGN IN</button>
-            </form>
+            <div class="form-wrapper">
+                <h1>STUDENT LOGIN</h1>
+                <p class="subtitle">Enter your verified student credentials</p>
+                <p class="subtitle" id="student-note">If you can't login, get your credentials from your university administrators</p>
+                <div id="loginError" style="color: red; margin-bottom: 12px;"></div>
+                <form onsubmit="handleLogin(event)">
+                    <input type="email" id="Email" placeholder="Student email" required />
+                    <input type="password" id="Password" placeholder="Password" required />
+                    <button type="submit" class="submit-btn">SIGN IN</button>
+                    <div class="bottom-text">
+                        <p>A Registered Admin? <a href="/Account/AdminLogin">← Go to Admin Login</a></p>
+                    </div>
+                </form>
+            </div>
         </section>
     </div>
     <script src="~/js/mock-app.js"></script>
