@@ -1,0 +1,107 @@
+.about-container {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    scroll-snap-type: y proximity;
+}
+
+.about-section {
+    min-height: calc(100vh - 120px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 24px;
+    scroll-snap-align: start;
+}
+
+.about-section-inner {
+    width: 100%;
+    max-width: 780px;
+}
+
+.about-section-inner.wide {
+    max-width: 1000px;
+}
+
+
+.about-section .dash-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.about-section .dash-header p {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    color: #555;
+}
+
+.about-section .dash-card {
+    padding: 32px;
+}
+
+.about-section .dash-card p {
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.7;
+    color: var(--black);
+}
+
+.about-mission-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    align-items: stretch;
+}
+
+.about-mission-panel {
+    display: flex;
+    flex-direction: column;
+    border-top: 4px solid var(--maroon);
+}
+
+.about-mission-panel p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--black);
+}
+
+.about-mission-number {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--red);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+
+.about-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.about-cta {
+    border-left: 4px solid var(--maroon);
+}
+
+.scroll-hint {
+    margin-top: 28px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--maroon);
+    text-decoration: none;
+}
+
+.scroll-hint:hover {
+    opacity: 1;
+    color: var(--red);
+}
+
+@media (max-width: 900px) {
+    .about-mission-grid {
+        grid-template-columns: 1fr;
+    }
+}
