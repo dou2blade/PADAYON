@@ -59,7 +59,7 @@
 
         <div class="dash-card">
             <h3 class="card-title">Announcements</h3>
-            <ul id="dashAnnouncements""></ul>
+            <ul id="dashAnnouncements"></ul>
         </div>
     </aside>
 </div>
@@ -162,7 +162,7 @@
         document.getElementById("dashAnnouncements").innerHTML = activeAnnouncements
             .map(a => typeof a === "string"
                 ? `<li>${a}</li>`
-                : `<li><strong>${a.title}</strong> <small>(${a.date})</small><br />${a.body}</li>`)
+                : `<li><span id="ann-title">${a.title}</span> <span id="ann-date"><small>(${a.date})</small></span><br />${a.body}</li>`)
             .join("");
     }
 

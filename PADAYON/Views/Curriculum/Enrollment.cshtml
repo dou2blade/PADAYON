@@ -1,9 +1,11 @@
 @{ ViewData["Title"] = "Enrollment"; }
 
-<h1>COURSE ENROLLMENT</h1>
-<p id="enrollStatusBanner"></p>
-<div id="enrollConfirmBar" style="margin-bottom: 14px;"></div>
-<div id="enrollCoursesList"></div>
+<div class="dash-header">
+    <h1>COURSE ENROLLMENT</h1>
+</div>
+<p id="enrollStatusBanner" class="enroll-banner"></p>
+<div id="enrollConfirmBar" class="enroll-confirm-bar"></div>
+<div id="enrollCoursesList" class="curriculum-list"></div>
 
 @section Scripts {
 <script>
@@ -46,12 +48,15 @@
                 }
 
                 return `
-                    <div style="border: 1px solid #999; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                    <div class="course-item">
                         <div>
-                            <strong>${code}</strong> - ${c.name}<br />
+                            <strong>${code} - ${c.name}</strong>
                             <small>Year ${c.year} • ${c.semester} • Prereq: ${c.prereq || 'None'} • ${ev.reason}</small>
                         </div>
-                        <div><strong>[${ev.status}]</strong> ${actionHtml}</div>
+                        <div class="course-actions">
+                            <span class="course-status">${ev.status}</span>
+                            ${actionHtml}
+                        </div>
                     </div>
                 `;
             }).join('');

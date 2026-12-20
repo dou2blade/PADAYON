@@ -1,23 +1,45 @@
 @{ ViewData["Title"] = "My Subjects"; }
 
-<h1>SUBJECT RECORDS</h1>
-<p id="subjectsSummary"></p>
+<div class="dash-header">
+    <h1>SUBJECT RECORDS</h1>
+    <p id="subjectsSummary"></p>
+</div>
 
-<h3>Current Subjects (Taking)</h3>
-<table border="1" style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-    <thead>
-        <tr><th>Code</th><th>Subject Name</th><th>Term</th><th>Units</th><th>Status</th></tr>
-    </thead>
-    <tbody id="currentSubjectsBody"></tbody>
-</table>
+<div class="dash-card subjects-card">
+    <h3 class="card-title">Current Subjects (Taking)</h3>
+    <div class="table-layout">
+        <table class="subjects-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Subject Name</th>
+                    <th>Term</th>
+                    <th>Units</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="currentSubjectsBody"></tbody>
+        </table>
+    </div>
+</div>
 
-<h3>Previous Taken Subjects</h3>
-<table border="1" style="width: 100%; border-collapse: collapse;">
-    <thead>
-        <tr><th>Code</th><th>Subject Name</th><th>Term</th><th>Units</th><th>Record</th></tr>
-    </thead>
-    <tbody id="previousSubjectsBody"></tbody>
-</table>
+<div class="dash-card subjects-card">
+    <h3 class="card-title">Previously Taken Subjects</h3>
+    <div class="table-layout">
+        <table class="subjects-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Subject Name</th>
+                    <th>Term</th>
+                    <th>Units</th>
+                    <th>Record</th>
+                </tr>
+            </thead>
+            <tbody id="previousSubjectsBody"></tbody>
+        </table>
+    </div>
+</div>
 
 @section Scripts {
 <script>
@@ -42,7 +64,7 @@
                 <td>${c.name}</td>
                 <td>${c.semester}</td>
                 <td>${Number(c.lec || 0) + Number(c.lab || 0)}</td>
-                <td><strong>TAKING</strong></td>
+                <td><span class="course-status status-taking">TAKING</span></td>
             </tr>`).join('')
         : '<tr><td colspan="5"><small>No current subjects enrolled.</small></td></tr>';
 
@@ -51,13 +73,14 @@
         ? prevRows.map(c => {
             const code = c.code.toUpperCase();
             const rec = passed.has(code) ? (u.isTransferee ? 'PASSED (CREDITED)' : 'PASSED') : 'FAILED';
+            const statusClass = passed.has(code) ? 'status-passed' : 'status-failed';
             return `
                 <tr>
                     <td><strong>${c.code}</strong>${c.removedFromProgram ? ' <small>(Snapshot)</small>' : ''}</td>
                     <td>${c.name}</td>
                     <td>${c.semester}</td>
                     <td>${Number(c.lec || 0) + Number(c.lab || 0)}</td>
-                    <td><strong>${rec}</strong></td>
+                    <td><span class="course-status ${statusClass}">${rec}</span></td>
                 </tr>`;
         }).join('')
         : '<tr><td colspan="5"><small>No previous subject records.</small></td></tr>';

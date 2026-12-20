@@ -9,9 +9,12 @@
     --pink: #FF76D7;
     --yellow: #FFC700;
     --white: #FFFFFF;
+    --lighter-grey: #EEEEEE;
     --grey: #E6E6E6;
     --darker-grey: #C9C9C9;
+    --darker-grey-2: #727272;
     --black: #1E1E1E;
+    --green: #00AD3A;
 }
 
 body {

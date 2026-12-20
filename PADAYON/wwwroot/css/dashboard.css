@@ -171,11 +171,11 @@
 }
 
 .course-item strong {
-  color: var(--black);
+  color: var(--maroon);
 }
 
 .course-item small {
-  color: #555;
+  color: var(--darker-grey-2);
   display: block;
   margin-top: 3px;
 }
@@ -205,15 +205,20 @@
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  row-gap: 4px;
+  column-gap: 0;
   text-align: center;
   font-size: 0.85rem;
+  background-color: var(--lighter-grey);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .cal-weekday {
-  font-weight: 600;
-  color: var(--maroon);
-  padding-bottom: 6px;
+  background-color: var(--maroon);
+  color: var(--white);
+  font-weight: 700;
+  padding: 8px;
 }
 
 .cal-day {
@@ -226,4 +231,21 @@
   background-color: var(--maroon);
   color: var(--white);
   font-weight: 700;
+}
+
+#dashAnnouncements{
+  background-color: var(--lighter-grey);
+  border: none;
+  border-radius: 8px;
+  padding: 5px;
+  list-style: none;
+}
+
+#ann-title {
+  color: var(--maroon);
+  font-weight: 700;
+}
+
+#ann-date {
+  color: var(--maroon);
 }
