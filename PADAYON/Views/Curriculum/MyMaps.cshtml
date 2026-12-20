@@ -75,9 +75,7 @@
         const state = MockApp.getState();
         const prog = progPicker.value;
         const courses = state.programMaps[prog]?.courses || [];
-        const tagStudent = isStaff
-            ? (state.accounts.find(a => a.role === 'student' && a.program === prog) || state.accounts.find(a => a.role === 'student') || null)
-            : me;
+        const tagStudent = isStaff ? null : me;
         let html = '';
         for (let y = 1; y <= 4; y++) {
             html += `<fieldset style="margin-bottom:12px;"><legend><strong>Year ${y}</strong></legend><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;">`;
