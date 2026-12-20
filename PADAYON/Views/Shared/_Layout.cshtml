@@ -12,18 +12,18 @@
     <div class="app-shell">
         <aside id="sidebar" class="app-sidebar">
             <div>
-                <div>
-                    <strong>PADAYON</strong><br />
+                <div class="sidebar-brand">
+                    <strong>PADAYON</strong>
                     <small id="roleBadge">[Role]</small>
                 </div>
-                <hr />
+                <hr class="sidebar-divider" />
                 <nav>
-                    <ul id="sidebarNav" style="list-style: none; padding: 0; line-height: 2;"></ul>
+                    <ul id="sidebarNav" class-nav-list class="sidebar-nav-list"></ul>
                 </nav>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-                <button type="button" onclick="MockApp.logout()">LOGOUT</button>
+            <div class="sidebar-footer">
+                <button type="button" class="sidebar-logout-btn" onclick="MockApp.logout()">LOGOUT</button>
             </div>
         </aside>
 
@@ -77,7 +77,7 @@
             const navEl = document.getElementById('sidebarNav');
             navEl.innerHTML = links.map(l => {
                 const active = window.location.pathname.toLowerCase().includes(l.href.toLowerCase());
-                return `<li><a href="${l.href}" style="${active ? 'font-weight:bold;' : ''}">${active ? '> ' : ''}${l.label}</a></li>`;
+                return `<li><a href="${l.href}" class="app-sidebar-nav${active ? ' active' : ''}">${l.label}</a></li>`;
             }).join('');
         })();
     </script>

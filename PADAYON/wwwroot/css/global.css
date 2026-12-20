@@ -5,10 +5,13 @@
 :root {
     --maroon: #5D2012;
     --red: #B50000;
+    --lighter-red: #f3AAAA;;
+    --pink: #FF76D7;
     --yellow: #FFC700;
     --white: #FFFFFF;
+    --grey: #E6E6E6;
+    --darker-grey: #C9C9C9;
     --black: #1E1E1E;
-    --grey: #e6e6e6;
 }
 
 body {
