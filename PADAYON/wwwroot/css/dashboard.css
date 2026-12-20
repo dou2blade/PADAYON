@@ -1,38 +1,216 @@
-.mini-calendar {
-    max-width: 320px;
-    font-family: system-ui, -apple-system, sans-serif;
-    border: 1px solid #e2e8f0;
+@media (max-width: 960px) {
+    .dashboard-layout,
+    .summary-grid {
+        flex-direction: column;
+    }
+}
+
+.dashboard-layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.dashboard-main {
+    flex: 3;
+    min-width: 0;
+}
+
+.dashboard-sidebar {
+    flex: 1;
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dash-header {
+    margin-bottom: 20px;
+}
+
+.dash-header h1 {
+    color: var(--maroon);
+    font-size: 2rem;
+    font-weight: 800;
+    margin: 0 0 4px 0;
+    line-height: 1.15;
+}
+
+.dash-header h2 {
+    color: var(--red);
+    font-size: 1.15rem;
+    margin: 0 0 2px 0;
+}
+
+.dash-header p {
+    color: var(--black);
+    font-size: 0.95rem;
+    margin: 0;
+    opacity: 0.8;
+}
+
+.summary-grid {
+    display: flex;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.dash-card {
+    flex: 1;
+    background: var(--white);
+    border: 1.5px solid var(--maroon);
     border-radius: 8px;
     padding: 16px;
-    background: #ffffff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-  }
-  .cal-header {
+    margin: 0;
+}
+
+.dash-card p {
+    margin: 6px 0;
+    font-size: 0.9rem;
+    color: var(--black);
+}
+
+.card-title {
+    color: var(--maroon);
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin: 0 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--grey);
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    padding: 4px 0;
+    color: var(--black);
+}
+
+.info-label {
+    color: var(--maroon);
+}
+
+.standing-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dash-card ul {
+    margin: 8px 0 0 0;
+    padding-left: 18px;
+    font-size: 0.9rem;
+    color: var(--black);
+}
+
+.dash-card li {
+    margin-bottom: 6px;
+}
+
+.dash-card li:last-child {
+    margin-bottom: 0;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.section-header h2 {
+    color: var(--maroon);
+    font-size: 1.35rem;
+    margin: 0;
+}
+
+.section-link {
+    color: var(--maroon);
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.section-link:hover {
+    color: var(--red);
+    text-decoration: underline;
+}
+
+.curriculum-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.course-item {
+    background: var(--white);
+    border: 1.5px solid var(--maroon);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.course-item strong {
+    color: var(--black);
+}
+
+.course-item small {
+    color: #555;
+    display: block;
+    margin-top: 3px;
+}
+
+.course-status {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--maroon);
+    white-space: nowrap;
+}
+
+/* Calendar */
+.mini-calendar {
+    width: 100%;
+    padding: 4px 0;
+    background: var(--white);
+}
+
+.cal-header {
     text-align: center;
     font-weight: 700;
-    font-size: 1.1rem;
+    font-size: 1rem;
     margin-bottom: 12px;
-    color: #1e293b;
-  }
-  .cal-grid {
+    color: var(--maroon);
+}
+
+.cal-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 4px;
     text-align: center;
-    font-size: 0.875rem;
-  }
-  .cal-weekday {
+    font-size: 0.85rem;
+}
+
+.cal-weekday {
     font-weight: 600;
-    color: #64748b;
+    color: var(--maroon);
     padding-bottom: 6px;
-  }
-  .cal-day {
-    padding: 8px 0;
+}
+
+.cal-day {
+    padding: 7px 0;
     border-radius: 6px;
-    color: #334155;
-  }
-  .cal-today {
-    background-color: #2563eb;
-    color: #ffffff;
+    color: var(--black);
+}
+
+.cal-today {
+    background-color: var(--maroon);
+    color: var(--white);
     font-weight: 700;
-  }
+}

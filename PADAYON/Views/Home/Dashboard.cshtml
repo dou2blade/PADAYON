@@ -2,63 +2,65 @@
 
 <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
 
-<div style="display: flex; gap: 24px;">
-    <div style="flex: 3;">
-        <h1>WELCOME BACK <span id="dashFullName"></span>!</h1>
-        <h2 id="dashProgram">BSCS</h2>
-        <p id="dashProgramFull">Bachelor of Science in Computer Science</p>
-
+<div class="dashboard-layout">
+    <div class="dashboard-main">
+        <div class="dash-header">
+            <h1>WELCOME BACK <span id="dashFullName" style="color: var(--red)"></span><span style="color: var(--red)">!</span></h1>
+            <h2 id="dashProgram">BSCS</h2>
+            <p id="dashProgramFull">Bachelor of Science in Computer Science</p>
+        </div>
+        
         <!-- Summary Cards -->
-        <div style="display: flex; gap: 16px; margin-bottom: 24px;">
-            <fieldset style="flex: 1;">
-                <legend><strong>Student Info</strong></legend>
-                <p>Inst: <span id="dashCampus"></span></p>
-                <p>No: <span id="dashStudentNo"></span></p>
-                <p>Yr: <span id="dashYearBlock"></span></p>
-                <p>Start: <span id="dashStartDate"></span></p>
-                <p>Type: <strong id="dashStudentType"></strong></p>
-            </fieldset>
+        <div class="summary-grid">
+            <div class="dash-card">
+                <h3 class="card-title">Student Info</h3>
+                <div class="info-row"><span class="info-label">Inst:</span><span id="dashCampus"></span></div>
+                <div class="info-row"><span class="info-label">No:</span><span id="dashStudentNo"></span></div>
+                <div class="info-row"><span class="info-label">Yr:</span><span id="dashYearBlock"></span></div>
+                <div class="info-row"><span class="info-label">Start:</span><span id="dashStartDate"></span></div>
+                <div class="info-row"><span class="info-label">Type:</span><strong id="dashStudentType"></strong></div>
+            </div>
 
-            <fieldset style="flex: 1;">
-                <legend><strong>Courses</strong></legend>
-                <p>Sem: <span id="dashSemester"></span></p>
+            <div class="dash-card">
+                <h3 class="card-title">Courses</h3>
+                <p><span id="dashSemester"></span></p>
                 <ul id="dashBriefCourses"></ul>
-            </fieldset>
+            </div>
 
-            <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
-                <fieldset style="flex: 1;">
-                    <legend><strong>Standing</strong></legend>
+            <div class="standing-stack">
+                <div class="dash-card">
+                    <h3 class="card-title">Standing</h3>
                     <p id="dashStatus"></p>
-                </fieldset>
-                <fieldset>
-                    <legend>Candidate for</legend>
+                </div>
+                <div class="dash-card">
+                    <h3 class="card-title">Candidate for</h3>
                     <strong id="dashHonors"></strong>
-                </fieldset>
+                </div>
             </div>
         </div>
 
         <!-- Curriculum & Tree Link -->
-        <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="section-header">
             <h2>Curriculum</h2>
-            <a id="openTreeLink" href="/Curriculum/Builder"><strong>Open Full Curriculum Map →</strong></a>
+            <a id="openTreeLink" class="section-link" href="/Curriculum/Builder"><strong>Open Full Curriculum Map →</strong></a>
         </div>
-        <div id="dashCurriculumList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        <div id="dashCurriculumList" class="curriculum-list"></div>
     </div>
 
     <!-- Right Widgets -->
-    <aside style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
-        <fieldset>
-            <legend><strong>School Calendar</strong></legend>
+    <aside class="dashboard-sidebar">
+        <div class="dash-card">
+            <h3 class="card-title">School Calendar</h3>
             <div class="mini-calendar">
                 <div class="cal-header" id="cal-month-year"></div>
                 <div class="cal-grid" id="cal-days"></div>
             </div>
-        </fieldset>
+        </div>
 
-        <fieldset>
-            <legend><strong>Announcements</strong></legend>
-            <ul id="dashAnnouncements" style="padding-left: 16px;"></ul>
-        </fieldset>
+        <div class="dash-card">
+            <h3 class="card-title">Announcements</h3>
+            <ul id="dashAnnouncements""></ul>
+        </div>
     </aside>
 </div>
 
@@ -145,7 +147,7 @@
             const evalRes = MockApp.evaluateCourseNode(user, c, courses);
             const snapshotNote = c.removedFromProgram ? " • Preserved passed course" : "";
             return `
-                <div style="border: 1px solid #999; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div class="course-item">
                     <div>
                         <strong>${c.name}</strong><br />
                         <small>${c.code} • Units: ${Number(c.lec) + Number(c.lab)}.0 (${c.lab} LAB, ${c.lec} LEC) • Prereq: ${c.prereq || "None"}${snapshotNote}</small><br />

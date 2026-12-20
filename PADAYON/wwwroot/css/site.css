@@ -1,7 +1,3 @@
-html {
-  font-size: 14px;
-}
-
 @media (min-width: 768px) {
   html {
     font-size: 16px;
@@ -13,6 +9,7 @@ html {
 }
 
 html {
+  font-size: 14px;
   position: relative;
   min-height: 100%;
 }
@@ -36,12 +33,14 @@ html, body {
     height: 100vh;
     overflow: hidden;
 }
+
 .app-shell {
     display: flex;
     height: 100vh;
     width: 100vw;
     overflow: hidden;
 }
+
 .app-sidebar {
     width: 240px;
     flex-shrink: 0;
@@ -55,6 +54,7 @@ html, body {
     overflow-y: auto;
     background: #fff;
 }
+
 .app-content-wrap {
     flex: 1;
     min-width: 0;
@@ -63,6 +63,7 @@ html, body {
     flex-direction: column;
     overflow: hidden;
 }
+
 .app-topbar {
     flex-shrink: 0;
     border-bottom: 1px solid #999;
@@ -73,6 +74,7 @@ html, body {
     align-items: center;
     background: #fff;
 }
+
 .app-main {
     flex: 1;
     padding: 24px;
