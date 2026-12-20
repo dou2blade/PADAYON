@@ -150,7 +150,7 @@
                 <div class="course-item">
                     <div>
                         <strong>${c.name}</strong><br />
-                        <small>${c.code} • Units: ${Number(c.lec) + Number(c.lab)}.0 (${c.lab} LAB, ${c.lec} LEC) • Prereq: ${c.prereq || "None"}${snapshotNote}</small><br />
+                        <small>${c.code} • Units: ${Number(c.units || 0).toFixed(1)} (${c.type || "LEC"}) • Prereq: ${c.prereq || "None"}${snapshotNote}</small><br />
                         <small><em>${evalRes.reason}</em></small>
                     </div>
                     <div><strong>[${evalRes.status}]</strong></div>

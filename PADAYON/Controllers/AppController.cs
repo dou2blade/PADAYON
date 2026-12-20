@@ -19,7 +19,7 @@ namespace Padayon.Controllers
 
     public class CurriculumController : Controller
     {
-        public IActionResult MyMaps() => View();
+        public IActionResult MyMaps() => RedirectToAction(nameof(Builder));
         public IActionResult Builder() => View();
         public IActionResult Enrollment() => View();
         public IActionResult Subjects() => View();
