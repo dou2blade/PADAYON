@@ -1,102 +1,113 @@
-<h1>My Profile</h1>
-<h2 id="profRoleSubtitle"></h2>
+@{ ViewData["Title"] = "My Profile"; }
 
-<div id="profileNotice" style="margin-bottom: 12px; color: green; font-weight: bold;"></div>
+<div class="dash-header">
+    <h1>My Profile</h1>
+    <h2 id="profRoleSubtitle"></h2>
+</div>
 
-<div style="display: flex; gap: 24px;">
-    <fieldset style="flex: 1;">
-        <legend><strong>PERSONAL DETAILS</strong></legend>
-        <p><strong>Full Name:</strong><br /><span id="Name"></span></p>
-        <p><strong>Email:</strong><br /><span id="Email"></span></p>
-        <p><strong>Campus:</strong><br /><span id="Campus"></span></p>
+<div id="profileNotice" class="profile-notice"></div>
+
+<div class="profile-grid">
+    <div class="dash-card">
+        <h3 class="card-title">Personal Details</h3>
+        <div class="info-row"><span class="info-label">Full Name</span><span id="Name"></span></div>
+        <div class="info-row"><span class="info-label">Email</span><span id="Email"></span></div>
+        <div class="info-row"><span class="info-label">Campus</span><span id="Campus"></span></div>
 
         <div id="studentFields">
-            <p><strong>College:</strong><br /><span id="College"></span></p>
-            <p><strong>Student No.:</strong><br /><span id="StudentNo"></span></p>
-            <p><strong>Program:</strong><br /><span id="Program"></span></p>
-            <p><strong>Year Level:</strong><br /><span id="YearLevel"></span></p>
-            <p><strong>Academic Status:</strong><br /><span id="AcademicStatus"></span></p>
+            <div class="info-row"><span class="info-label">College</span><span id="College"></span></div>
+            <div class="info-row"><span class="info-label">Student No.</span><span id="StudentNo"></span></div>
+            <div class="info-row"><span class="info-label">Program</span><span id="Program"></span></div>
+            <div class="info-row"><span class="info-label">Year Level</span><span id="YearLevel"></span></div>
+            <div class="info-row"><span class="info-label">Academic Status</span><strong id="AcademicStatus"></strong></div>
         </div>
 
         <div id="adminFields" style="display: none;">
-            <p><strong>Employee ID:</strong><br /><span id="profEmployeeId"></span></p>
-            <p><strong>Department:</strong><br /><span id="profDepartment"></span></p>
+            <div class="info-row"><span class="info-label">Employee ID</span><span id="profEmployeeId"></span></div>
+            <div class="info-row"><span class="info-label">Department</span><span id="profDepartment"></span></div>
         </div>
-    </fieldset>
+    </div>
 
-    <div style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
-        <fieldset id="pathwayCard">
-            <legend><strong>ACADEMIC PATHWAY</strong></legend>
-            <p><strong>Current Term:</strong><br /><span id="CurrentTermText"></span></p>
-            <p><strong>Student Type:</strong><br /><span id="StudentType"></span></p>
-            <p><strong>Latin Honors Standing:</strong><br /><span id="HonorsStanding"></span></p>
-        </fieldset>
+    <div class="profile-stack">
+        <div id="pathwayCard" class="dash-card">
+            <h3 class="card-title">Academic Pathway</h3>
+            <div class="info-row"><span class="info-label">Current Term</span><span id="CurrentTermText"></span></div>
+            <div class="info-row"><span class="info-label">Student Type</span><span id="StudentType"></span></div>
+            <div class="info-row"><span class="info-label">Latin Honors</span><strong id="HonorsStanding"></strong></div>
+        </div>
 
-        <fieldset>
-            <legend><strong>ACTIONS</strong></legend>
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-                <button type="button" id="studentTicketBtn" onclick="document.getElementById('supportTicketDialog').showModal()">
+        <div class="dash-card">
+            <h3 class="card-title">Actions</h3>
+            <div class="profile-actions">
+                <button type="button" id="studentTicketBtn" class="btn-profile-primary" onclick="document.getElementById('supportTicketDialog').showModal()">
                     Send Support Ticket to Registrar
                 </button>
-                <button type="button" id="adminEditBtn" style="display: none;" onclick="openAdminEditModal()">
+                <button type="button" id="adminEditBtn" class="btn-profile-primary" style="display: none;" onclick="openAdminEditModal()">
                     Update Admin Info
                 </button>
-                <button type="button" onclick="document.getElementById('resetPasswordDialog').showModal()">
+                <button type="button" class="btn-profile-secondary" onclick="document.getElementById('resetPasswordDialog').showModal()">
                     Reset Password
                 </button>
             </div>
-        </fieldset>
+        </div>
 
-        <fieldset id="myTicketsCard" style="display: none;">
-            <legend><strong>MY SUPPORT TICKETS</strong></legend>
+        <div id="myTicketsCard" class="dash-card" style="display: none;">
+            <h3 class="card-title">My Support Tickets</h3>
             <div id="studentTicketsList"></div>
-        </fieldset>
+        </div>
     </div>
 </div>
 
-<dialog id="supportTicketDialog">
-    <form onsubmit="submitTicket(event)" style="width: 360px;">
+<dialog id="supportTicketDialog" class="profile-dialog">
+    <form onsubmit="submitTicket(event)">
         <h3>Send Support Ticket to Registrar</h3>
         <p><small>Need a correction to your info or assistance with something not handled by the system? Send a ticket below.</small></p>
         <label>Category *:<br />
-            <select id="tktCategory" style="width: 100%;">
+            <select id="tktCategory">
                 <option value="Profile / Info Correction">Profile / Info Correction</option>
                 <option value="Program / Shift Request">Program / Shift Request</option>
                 <option value="Enrollment / Subject Concern">Enrollment / Subject Concern</option>
                 <option value="Other / Manual Registrar Assistance">Other / Manual Registrar Assistance</option>
             </select>
-        </label><br /><br />
-        <label>Subject *:<br />
+        </label>
+        <label>Subject *<br />
             <input type="text" id="tktSubject" placeholder="e.g., Middle Name Correction" required style="width: 100%;" />
-        </label><br /><br />
-        <label>Message / Details *:<br />
+        </label>
+        <label>Message/Details *
             <textarea id="tktMessage" rows="4" required placeholder="Describe what needs to be updated or resolved..." style="width: 100%;"></textarea>
         </label><br /><br />
-        <button type="submit">Send Ticket</button>
-        <button type="button" onclick="document.getElementById('supportTicketDialog').close()">Cancel</button>
+        <div class="dialog-actions">
+            <button type="submit" class="btn-profile-secondary">Send Ticket</button>
+            <button type="button" class="btn-profile-primary" onclick="document.getElementById('supportTicketDialog').close()">Cancel</button>
+        </div>
     </form>
 </dialog>
 
-<dialog id="adminUpdateDialog">
+<dialog id="adminUpdateDialog" class="profile-dialog">
     <form onsubmit="saveAdminInfo(event)">
         <h3>Update Admin Info</h3>
-        <label>First Name *:<br /><input type="text" id="editFirstName" required /></label><br /><br />
-        <label>Middle Name:<br /><input type="text" id="editMiddleName" /></label><br /><br />
-        <label>Last Name *:<br /><input type="text" id="editLastName" required /></label><br /><br />
-        <label>Campus *:<br /><input type="text" id="editCampus" required /></label><br /><br />
-        <label>Department:<br /><input type="text" id="editDepartment" /></label><br /><br />
-        <button type="submit">Save Changes</button>
-        <button type="button" onclick="document.getElementById('adminUpdateDialog').close()">Cancel</button>
+        <label>First Name *<input type="text" id="editFirstName" required /></label>
+        <label>Middle Name <input type="text" id="editMiddleName" /></label>
+        <label>Last Name *<input type="text" id="editLastName" required /></label>
+        <label>Campus *<input type="text" id="editCampus" required /></label>
+        <label>Department <br /><input type="text" id="editDepartment" /></label><br /><br />
+        <div class="dialog-actions">
+            <button type="submit" class="btn-profile-secondary">Save Changes</button>
+            <button type="button" class="btn-profile-primary" onclick="document.getElementById('adminUpdateDialog').close()">Cancel</button>
+        </div>
     </form>
 </dialog>
 
-<dialog id="resetPasswordDialog">
+<dialog id="resetPasswordDialog" class="profile-dialog">
     <form onsubmit="event.preventDefault(); alert('Password updated for current session.'); document.getElementById('resetPasswordDialog').close();">
         <h3>Reset Password</h3>
-        <label>Current Password:<br /><input type="password" required /></label><br /><br />
-        <label>New Password:<br /><input type="password" required /></label><br /><br />
-        <button type="submit">Update Password</button>
-        <button type="button" onclick="document.getElementById('resetPasswordDialog').close()">Cancel</button>
+        <p><small>Input your old password that you wish to change, then write your new password below.</small></p>
+        <label>Current Password:<input type="password" required /></label>
+        <label>New Password:<input type="password" required /></label><br></br>
+        <div class="dialog-actions">
+            <button type="submit" class="btn-profile-secondary">Update Password</button>
+            <button type="button" class="btn-profile-primary" onclick="document.getElementById('resetPasswordDialog').close()">Cancel</button>
+        </div>
     </form>
 </dialog>
 
