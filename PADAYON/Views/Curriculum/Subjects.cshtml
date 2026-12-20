@@ -6,7 +6,7 @@
 <h3>Current Subjects (Taking)</h3>
 <table border="1" style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
     <thead>
-        <tr><th>Code</th><th>Subject Name</th><th>Term</th><th>Units</th><th>Status</th></tr>
+        <tr><th>Code</th><th>Subject Name</th><th>Term</th><th>Units</th><th>Type</th><th>Status</th></tr>
     </thead>
     <tbody id="currentSubjectsBody"></tbody>
 </table>
@@ -14,7 +14,7 @@
 <h3>Previous Taken Subjects</h3>
 <table border="1" style="width: 100%; border-collapse: collapse;">
     <thead>
-        <tr><th>Code</th><th>Subject Name</th><th>Term</th><th>Units</th><th>Record</th></tr>
+        <tr><th>Code</th><th>Subject Name</th><th>Term</th><th>Units</th><th>Type</th><th>Record</th></tr>
     </thead>
     <tbody id="previousSubjectsBody"></tbody>
 </table>
@@ -41,10 +41,11 @@
                 <td><strong>${c.code}</strong></td>
                 <td>${c.name}</td>
                 <td>${c.semester}</td>
-                <td>${Number(c.lec || 0) + Number(c.lab || 0)}</td>
+                <td>${Number(c.units || 0)}</td>
+                <td>${c.type || 'LEC'}</td>
                 <td><strong>TAKING</strong></td>
             </tr>`).join('')
-        : '<tr><td colspan="5"><small>No current subjects enrolled.</small></td></tr>';
+        : '<tr><td colspan="6"><small>No current subjects enrolled.</small></td></tr>';
 
     const prevRows = courses.filter(c => passed.has(c.code.toUpperCase()) || failed.has(c.code.toUpperCase()));
     previousSubjectsBody.innerHTML = prevRows.length
@@ -56,10 +57,11 @@
                     <td><strong>${c.code}</strong>${c.removedFromProgram ? ' <small>(Snapshot)</small>' : ''}</td>
                     <td>${c.name}</td>
                     <td>${c.semester}</td>
-                    <td>${Number(c.lec || 0) + Number(c.lab || 0)}</td>
+                    <td>${Number(c.units || 0)}</td>
+                    <td>${c.type || 'LEC'}</td>
                     <td><strong>${rec}</strong></td>
                 </tr>`;
         }).join('')
-        : '<tr><td colspan="5"><small>No previous subject records.</small></td></tr>';
+        : '<tr><td colspan="6"><small>No previous subject records.</small></td></tr>';
 </script>
 }

@@ -22,7 +22,7 @@ const MockApp = {
                 enrolledCourseCodes: [],
                 enrollmentConfirmed: false,
                 passedCourseSnapshot: [
-                    { code: 'COMP 001', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None', year: 1, semester: '1st Semester', type: 'STATIC' }
+                    { code: 'COMP 001', name: 'Introduction to Computing', units: 3, prereq: 'None', year: 1, semester: '1st Semester', type: 'LEC' }
                 ]
             },
             {
@@ -47,11 +47,11 @@ const MockApp = {
                 fullName: 'Bachelor of Science in Computer Science',
                 college: 'CCIS',
                 courses: [
-                    { id: 'cs-1', year: 1, semester: '1st Semester', type: 'STATIC', code: 'COMP 001', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None' },
-                    { id: 'cs-2', year: 1, semester: '1st Semester', type: 'STATIC', code: 'COMP 002', name: 'Computer Programming 1', lec: 2, lab: 1, prereq: 'None' },
-                    { id: 'cs-3', year: 1, semester: '2nd Semester', type: 'STATIC', code: 'COMP 003', name: 'Computer Programming 2', lec: 2, lab: 1, prereq: 'COMP 002' },
-                    { id: 'cs-4', year: 2, semester: '1st Semester', type: 'STATIC', code: 'COSC 201', name: 'Data Structures and Algorithms', lec: 2, lab: 1, prereq: 'COMP 001' },
-                    { id: 'cs-5', year: 3, semester: 'Summer Term (OJT)', type: 'STATIC', code: 'COSC 306', name: 'Practicum / OJT (240 hrs)', lec: 0, lab: 3, prereq: 'COSC 201' }
+                    { id: 'cs-1', year: 1, semester: '1st Semester', type: 'LEC', code: 'COMP 001', name: 'Introduction to Computing', units: 3, prereq: 'None' },
+                    { id: 'cs-2', year: 1, semester: '1st Semester', type: 'LEC', code: 'COMP 002', name: 'Computer Programming 1', units: 3, prereq: 'None' },
+                    { id: 'cs-3', year: 1, semester: '2nd Semester', type: 'LEC', code: 'COMP 003', name: 'Computer Programming 2', units: 3, prereq: 'COMP 002' },
+                    { id: 'cs-4', year: 2, semester: '1st Semester', type: 'LEC', code: 'COSC 201', name: 'Data Structures and Algorithms', units: 3, prereq: 'COMP 001' },
+                    { id: 'cs-5', year: 3, semester: 'Summer Term (OJT)', type: 'LAB', code: 'COSC 306', name: 'Practicum / OJT (240 hrs)', units: 3, prereq: 'COSC 201' }
                 ]
             },
             BSIT: {
@@ -59,9 +59,9 @@ const MockApp = {
                 fullName: 'Bachelor of Science in Information Technology',
                 college: 'CCIS',
                 courses: [
-                    { id: 'it-1', year: 1, semester: '1st Semester', type: 'STATIC', code: 'INTE 101', name: 'Introduction to Computing', lec: 2, lab: 1, prereq: 'None' },
-                    { id: 'it-2', year: 1, semester: '2nd Semester', type: 'STATIC', code: 'INTE 102', name: 'Computer Programming', lec: 2, lab: 1, prereq: 'INTE 101' },
-                    { id: 'it-3', year: 3, semester: 'Summer Term (OJT)', type: 'STATIC', code: 'ITEC 399', name: 'Industry Immersion / OJT', lec: 0, lab: 3, prereq: 'INTE 102' }
+                    { id: 'it-1', year: 1, semester: '1st Semester', type: 'LEC', code: 'INTE 101', name: 'Introduction to Computing', units: 3, prereq: 'None' },
+                    { id: 'it-2', year: 1, semester: '2nd Semester', type: 'LEC', code: 'INTE 102', name: 'Computer Programming', units: 3, prereq: 'INTE 101' },
+                    { id: 'it-3', year: 3, semester: 'Summer Term (OJT)', type: 'LAB', code: 'ITEC 399', name: 'Industry Immersion / OJT', units: 3, prereq: 'INTE 102' }
                 ]
             }
         },
@@ -80,7 +80,33 @@ const MockApp = {
             this.saveState(this.defaultState);
             return structuredClone(this.defaultState);
         }
-        return JSON.parse(raw);
+
+        const state = JSON.parse(raw);
+        let migrated = false;
+        const migrateCourses = courses => {
+            (courses || []).forEach(course => {
+                const hasLegacyHours = course.lec !== undefined || course.lab !== undefined;
+                const type = course.type === 'LAB' || course.type === 'LEC'
+                    ? course.type
+                    : Number(course.lab || 0) > 0 && Number(course.lec || 0) === 0 ? 'LAB' : 'LEC';
+                const units = course.units !== undefined && course.units !== null && Number.isFinite(Number(course.units))
+                    ? Number(course.units)
+                    : Number(course.lec || 0) + Number(course.lab || 0);
+
+                if (hasLegacyHours || course.type !== type || course.units !== units) {
+                    course.type = type;
+                    course.units = units;
+                    delete course.lec;
+                    delete course.lab;
+                    migrated = true;
+                }
+            });
+        };
+
+        (state.accounts || []).forEach(account => migrateCourses(account.passedCourseSnapshot));
+        Object.values(state.programMaps || {}).forEach(program => migrateCourses(program.courses));
+        if (migrated) this.saveState(state);
+        return state;
     },
 
     saveState(state) {
