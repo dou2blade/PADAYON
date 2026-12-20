@@ -32,7 +32,6 @@ public class CourseNetworkController : Controller
             CourseCode = c.CourseCode,
             Title = c.Title,
             Units = c.Units,
-            Classification = c.Classification,
             Term = c.Term
         }).ToList();
 
@@ -94,7 +93,6 @@ public class CourseNetworkController : Controller
                 c.CourseCode,
                 c.Title,
                 c.Units,
-                c.Classification,
                 c.Term
             })
             .ToList();

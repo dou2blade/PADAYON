@@ -15,15 +15,15 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<CoursePrerequisite> CoursePrerequisites { get; set; }
 
+    public DbSet<CourseOffering> CourseOfferings { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        // Course composite primary key
         modelBuilder.Entity<Course>()
             .HasKey(c => new { c.ProgramCode, c.CourseCode });
 
-        // CoursePrerequisite composite primary key
         modelBuilder.Entity<CoursePrerequisite>()
             .HasKey(cp => new
             {
@@ -33,7 +33,6 @@ public class ApplicationDbContext : DbContext
                 cp.PrerequisiteCourseCode
             });
 
-        // Relationship to the dependent course
         modelBuilder.Entity<CoursePrerequisite>()
             .HasOne<Course>()
             .WithMany()
@@ -44,7 +43,6 @@ public class ApplicationDbContext : DbContext
             })
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Relationship to the prerequisite course
         modelBuilder.Entity<CoursePrerequisite>()
             .HasOne<Course>()
             .WithMany()
@@ -54,5 +52,23 @@ public class ApplicationDbContext : DbContext
                 cp.PrerequisiteCourseCode
             })
             .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CourseOffering>()
+            .HasOne<Course>()
+            .WithMany()
+            .HasForeignKey(co => new
+            {
+                co.ProgramCode,
+                co.CourseCode
+            })
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CourseOffering>()
+            .HasIndex(co => new
+            {
+                co.ProgramCode,
+                co.CourseCode,
+                co.AcademicYear,
+                co.Semester
+            })
+            .IsUnique();
     }
 }

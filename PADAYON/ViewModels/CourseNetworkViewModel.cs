@@ -20,8 +20,6 @@ public class CourseNode
 
     public int Units { get; set; }
 
-    public string Classification { get; set; } = string.Empty;
-    
     public int Term { get; set; }
 }
 

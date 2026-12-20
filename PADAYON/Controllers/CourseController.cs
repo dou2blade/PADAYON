@@ -47,7 +47,7 @@ namespace PADAYON.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [Bind("ProgramCode,CourseCode,Title,Units,Classification,Term")]
+            [Bind("ProgramCode,CourseCode,Title,Units,Term")]
             Course course)
         {
             if (ModelState.IsValid)
@@ -79,7 +79,7 @@ namespace PADAYON.Controllers
         public async Task<IActionResult> Edit(
             string programCode,
             string courseCode,
-            [Bind("ProgramCode,CourseCode,Title,Units,Classification,Term")]
+            [Bind("ProgramCode,CourseCode,Title,Units,Term")]
             Course course)
         {
             if (programCode != course.ProgramCode ||
@@ -100,7 +100,6 @@ namespace PADAYON.Controllers
 
                 existingCourse.Title = course.Title;
                 existingCourse.Units = course.Units;
-                existingCourse.Classification = course.Classification;
                 existingCourse.Term = course.Term;
 
                 await _context.SaveChangesAsync();

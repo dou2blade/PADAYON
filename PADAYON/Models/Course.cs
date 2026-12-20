@@ -17,9 +17,6 @@ public class Course
     public int Units { get; set; }
 
     [Required]
-    public string Classification { get; set; } = string.Empty;
-
-    [Required]
     [Range(1, 8, ErrorMessage = "Term must be between 1 and 8.")]
     public int Term { get; set; }
 }

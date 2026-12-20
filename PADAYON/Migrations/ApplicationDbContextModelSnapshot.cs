@@ -29,10 +29,6 @@ namespace PADAYON.Migrations
                     b.Property<string>("CourseCode")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("Classification")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<int>("Term")
                         .HasColumnType("int");
 
@@ -46,6 +42,45 @@ namespace PADAYON.Migrations
                     b.HasKey("ProgramCode", "CourseCode");
 
                     b.ToTable("Courses");
+                });
+
+            modelBuilder.Entity("PADAYON.Models.CourseOffering", b =>
+                {
+                    b.Property<int>("OfferingID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OfferingID"));
+
+                    b.Property<string>("AcademicYear")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("AvailabilityStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CourseCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProgramCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Semester")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UnavailabilityReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("OfferingID");
+
+                    b.HasIndex("ProgramCode", "CourseCode", "AcademicYear", "Semester")
+                        .IsUnique();
+
+                    b.ToTable("CourseOfferings");
                 });
 
             modelBuilder.Entity("PADAYON.Models.CoursePrerequisite", b =>
@@ -67,6 +102,15 @@ namespace PADAYON.Migrations
                     b.HasIndex("PrerequisiteProgramCode", "PrerequisiteCourseCode");
 
                     b.ToTable("CoursePrerequisites");
+                });
+
+            modelBuilder.Entity("PADAYON.Models.CourseOffering", b =>
+                {
+                    b.HasOne("PADAYON.Models.Course", null)
+                        .WithMany()
+                        .HasForeignKey("ProgramCode", "CourseCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PADAYON.Models.CoursePrerequisite", b =>

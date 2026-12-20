@@ -108,7 +108,6 @@
         <p><strong>Course Code:</strong> <span id="detailCourseCode"></span></p>
         <p><strong>Title:</strong> <span id="detailTitle"></span></p>
         <p><strong>Units:</strong> <span id="detailUnits"></span></p>
-        <p><strong>Classification:</strong> <span id="detailClassification"></span></p>
         <p><strong>Term:</strong> <span id="detailTerm"></span></p>
 
     </div>
@@ -138,6 +137,10 @@
 
     <button id="simulateFailure" class="btn btn-danger">
         Simulate Failure
+    </button>
+
+    <button id="resetSimulation" class="btn btn-secondary">
+        Reset Simulation
     </button>
 
     </div>
@@ -170,7 +173,6 @@
                 courseCode = n.CourseCode,
                 courseTitle = n.Title,
                 units = n.Units,
-                classification = n.Classification,
                 term = n.Term
             })
         ))
@@ -204,6 +206,10 @@
                 background: "#D3AF37",
                 border: "#001C47",
                 highlight: {
+                    background: "#F1D77A",
+                    border: "#001C47"
+                },
+                hover: {
                     background: "#F1D77A",
                     border: "#001C47"
                 }
@@ -259,10 +265,107 @@
             document.getElementById("detailCourseCode").textContent = selectedNode.courseCode;
             document.getElementById("detailTitle").textContent = selectedNode.courseTitle;
             document.getElementById("detailUnits").textContent = selectedNode.units;
-            document.getElementById("detailClassification").textContent = selectedNode.classification;
             document.getElementById("detailTerm").textContent = selectedNode.term;
-
         }
     });
+
+    document.getElementById("simulateFailure").addEventListener("click", async function () {
+
+        const failedCourse = document.getElementById("failedCourse").value;
+
+        if (!failedCourse) {
+            alert("Please select a course first.");
+            return;
+        }
+
+        const resultsPanel = document.getElementById("simulationResults");
+        const message = document.getElementById("simulationMessage");
+        const affectedList = document.getElementById("affectedCoursesList");
+
+        try {
+            const response = await fetch(
+                `@Url.Action("SimulateFailure", "CourseNetwork")?failedCourse=${encodeURIComponent(failedCourse)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to perform the simulation.");
+            }
+
+            const data = await response.json();
+            nodes.update(
+                nodes.get().map(node => ({
+                    id: node.id,
+                    color: {
+                        background: "#D3AF37",
+                        border: "#001C47"
+                    }
+                }))
+            );
+            nodes.update({
+                id: failedCourse,
+                color: {
+                    background: "#DC3545",
+                    border: "#842029"
+                }
+            });
+            data.affectedCourses.forEach(course => {
+
+                const courseId = `${course.programCode}|${course.courseCode}`;
+
+                nodes.update({
+                    id: courseId,
+                    color: {
+                        background: "#FD7E14",
+                        border: "#984C0C"
+                    }
+                });
+
+            });
+
+            affectedList.innerHTML = "";
+
+            resultsPanel.style.display = "block";
+
+            if (data.affectedCourses.length === 0) {
+                message.textContent = "No downstream courses are affected by this unavailability.";
+            } else {
+                message.textContent =
+                    `${data.affectedCourses.length} course(s) affected by this unavailability:`;
+
+                data.affectedCourses.forEach(course => {
+                    const listItem = document.createElement("li");
+
+                    listItem.textContent =
+                        `${course.programCode} - ${course.courseCode} - ${course.title}`;
+
+                    affectedList.appendChild(listItem);
+                });
+            }
+
+        } catch (error) {
+            alert(error.message);
+        }
+    });
+
+    document.getElementById("resetSimulation").addEventListener("click", function () {
+
+    nodes.update(
+        nodes.get().map(node => ({
+            id: node.id,
+            color: {
+                background: "#D3AF37",
+                border: "#001C47"
+            }
+        }))
+    );
+
+    document.getElementById("simulationResults").style.display = "none";
+
+    document.getElementById("simulationMessage").textContent = "";
+    document.getElementById("affectedCoursesList").innerHTML = "";
+
+    document.getElementById("failedCourse").value = "";
+
+});
 </script>
 
