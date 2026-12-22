@@ -17,6 +17,10 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<CourseOffering> CourseOfferings { get; set; }
 
+    public DbSet<StudentCourseStatus> StudentCourseStatuses { get; set; }
+
+    public DbSet<Enrollment> Enrollments { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -68,6 +72,40 @@ public class ApplicationDbContext : DbContext
                 co.CourseCode,
                 co.AcademicYear,
                 co.Semester
+            })
+            .IsUnique();
+        modelBuilder.Entity<StudentCourseStatus>()
+            .HasKey(s => new
+            {
+                s.StudentID,
+                s.ProgramCode,
+                s.CourseCode
+            });
+
+        modelBuilder.Entity<StudentCourseStatus>()
+            .HasOne<Course>()
+            .WithMany()
+            .HasForeignKey(s => new
+            {
+                s.ProgramCode,
+                s.CourseCode
+            })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Enrollment>()
+            .HasKey(e => e.EnrollmentID);
+
+        modelBuilder.Entity<Enrollment>()
+            .HasOne<CourseOffering>()
+            .WithMany()
+            .HasForeignKey(e => e.OfferingID)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Enrollment>()
+            .HasIndex(e => new
+            {
+                e.StudentID,
+                e.OfferingID
             })
             .IsUnique();
     }

@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PADAYON.Data;
@@ -15,28 +14,40 @@ public class CourseNetworkController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index(string? academicYear, string? semester)
+    public async Task<IActionResult> Index(string? academicYear, string? semester, string? programCode)
     {
         academicYear ??= "2026-2027";
         semester ??= "First Semester";
 
+        var allowedPrograms = new[] { "BSCS", "BSIT" };
+
+        if (string.IsNullOrEmpty(programCode) ||
+            !allowedPrograms.Contains(programCode))
+        {
+            programCode = "BSCS";
+        }
+
         var courses = await _context.Courses
-            .OrderBy(c => c.ProgramCode)
-            .ThenBy(c => c.CourseCode)
+            .Where(c => c.ProgramCode == programCode)
+            .OrderBy(c => c.CourseCode)
             .ToListAsync();
 
         var prerequisites = await _context.CoursePrerequisites
+            .Where(p => p.ProgramCode == programCode &&
+                        p.PrerequisiteProgramCode == programCode)
             .ToListAsync();
 
         var offerings = await _context.CourseOfferings
-            .Where(o => o.AcademicYear == academicYear &&
+            .Where(o => o.ProgramCode == programCode &&
+                        o.AcademicYear == academicYear &&
                         o.Semester == semester)
             .ToListAsync();
 
         var viewModel = new CourseNetworkViewModel
         {
             AcademicYear = academicYear,
-            Semester = semester
+            Semester = semester,
+            ProgramCode = programCode
         };
 
         viewModel.Nodes = courses.Select(c =>
@@ -69,6 +80,7 @@ public class CourseNetworkController : Controller
         viewModel.HasCycle = HasCycle(viewModel);
     
         ViewBag.AcademicYears = await _context.CourseOfferings
+            .Where(o => o.ProgramCode == programCode)
             .Select(o => o.AcademicYear)
             .Distinct()
             .OrderByDescending(y => y)
@@ -80,77 +92,6 @@ public class CourseNetworkController : Controller
         }
 
         return View(viewModel);
-    }
-
-
-    [HttpGet]
-    public async Task<IActionResult> SimulateFailure(string failedCourse)
-    {
-        if (string.IsNullOrEmpty(failedCourse))
-        {
-            return BadRequest(new { message = "Please select a course." });
-        }
-
-        var courses = await _context.Courses.ToListAsync();
-
-        var prerequisites = await _context.CoursePrerequisites.ToListAsync();
-
-        var adjacencyList = courses.ToDictionary(
-            c => $"{c.ProgramCode}|{c.CourseCode}",
-            c => new List<string>()
-        );
-
-        foreach (var prerequisite in prerequisites)
-        {
-            string source = $"{prerequisite.PrerequisiteProgramCode}|{prerequisite.PrerequisiteCourseCode}";
-            string target = $"{prerequisite.ProgramCode}|{prerequisite.CourseCode}";
-
-            adjacencyList[source].Add(target);
-        }
-
-        if (!adjacencyList.ContainsKey(failedCourse))
-        {
-            return NotFound(new { message = "Course not found." });
-        }
-
-        var affectedCourses = new HashSet<string>();
-
-        var visited = new HashSet<string>();
-
-        DFS(failedCourse);
-
-        var affectedDetails = courses
-            .Where(c => affectedCourses.Contains(
-                $"{c.ProgramCode}|{c.CourseCode}"
-            ))
-            .Select(c => new
-            {
-                c.ProgramCode,
-                c.CourseCode,
-                c.Title,
-                c.Units,
-                c.Term
-            })
-            .ToList();
-
-        return Json(new
-        {
-            affectedCourses = affectedDetails
-        });
-
-        void DFS(string current)
-        {
-            visited.Add(current);
-
-            foreach (var neighbor in adjacencyList[current])
-            {
-                if (!visited.Contains(neighbor))
-                {
-                    affectedCourses.Add(neighbor);
-                    DFS(neighbor);
-                }
-            }
-        }
     }
 
     private bool HasCycle(CourseNetworkViewModel network)

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PADAYON")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8a9f6ab63eb1e837bc07da3e85b834379846ad21")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+00260b4a6daf8b261137e1b335075668ea521928")]
 [assembly: System.Reflection.AssemblyProductAttribute("PADAYON")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PADAYON")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

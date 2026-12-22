@@ -29,7 +29,10 @@ public class CourseOfferingController : Controller
     }
     private async Task PopulateCourses()
     {
+        var allowedPrograms = new[] { "BSCS", "BSIT" };
+
         var courses = await _context.Courses
+            .Where(c => allowedPrograms.Contains(c.ProgramCode))
             .OrderBy(c => c.ProgramCode)
             .ThenBy(c => c.CourseCode)
             .ToListAsync();
@@ -65,14 +68,19 @@ public class CourseOfferingController : Controller
         }
         var academicYear = viewModel.AcademicYear ?? "";
 
-        if (!System.Text.RegularExpressions.Regex.IsMatch(
-                academicYear,
-                @"^\d{4}-\d{4}$") ||
-            int.Parse(academicYear.Substring(5, 4)) !=
-            int.Parse(academicYear.Substring(0, 4)) + 1)
+        var parts = academicYear.Split('-');
+
+        if (parts.Length != 2 ||
+            parts[0].Length != 4 ||
+            parts[1].Length != 4 ||
+            !int.TryParse(parts[0], out var startYear) ||
+            !int.TryParse(parts[1], out var endYear) ||
+            endYear != startYear + 1)
         {
-            ModelState.AddModelError("AcademicYear",
-                "Academic Year must follow the format YYYY-YYYY (e.g., 2026-2027).");
+            ModelState.AddModelError(
+                "AcademicYear",
+                "Academic Year must follow the format YYYY-YYYY (e.g., 2026-2027)."
+            );
         }
 
         if (viewModel.AvailabilityStatus != "Available" && viewModel.AvailabilityStatus != "Unavailable")
@@ -204,13 +212,19 @@ public class CourseOfferingController : Controller
 
         var academicYear = viewModel.AcademicYear ?? "";
 
-        if (!System.Text.RegularExpressions.Regex.IsMatch(
-                academicYear, @"^\d{4}-\d{4}$") ||
-            int.Parse(academicYear.Substring(5, 4)) !=
-            int.Parse(academicYear.Substring(0, 4)) + 1)
+        var parts = academicYear.Split('-');
+
+        if (parts.Length != 2 ||
+            parts[0].Length != 4 ||
+            parts[1].Length != 4 ||
+            !int.TryParse(parts[0], out var startYear) ||
+            !int.TryParse(parts[1], out var endYear) ||
+            endYear != startYear + 1)
         {
-            ModelState.AddModelError("AcademicYear",
-                "Academic Year must follow the format YYYY-YYYY (e.g., 2026-2027).");
+            ModelState.AddModelError(
+                "AcademicYear",
+                "Academic Year must follow the format YYYY-YYYY (e.g., 2026-2027)."
+            );
         }
 
         if (viewModel.AvailabilityStatus != "Available" &&

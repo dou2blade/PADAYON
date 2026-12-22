@@ -104,6 +104,55 @@ namespace PADAYON.Migrations
                     b.ToTable("CoursePrerequisites");
                 });
 
+            modelBuilder.Entity("PADAYON.Models.Enrollment", b =>
+                {
+                    b.Property<int>("EnrollmentID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EnrollmentID"));
+
+                    b.Property<int>("OfferingID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StudentID")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.HasKey("EnrollmentID");
+
+                    b.HasIndex("OfferingID");
+
+                    b.HasIndex("StudentID", "OfferingID")
+                        .IsUnique();
+
+                    b.ToTable("Enrollments");
+                });
+
+            modelBuilder.Entity("PADAYON.Models.StudentCourseStatus", b =>
+                {
+                    b.Property<string>("StudentID")
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<string>("ProgramCode")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CourseCode")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("StudentID", "ProgramCode", "CourseCode");
+
+                    b.HasIndex("ProgramCode", "CourseCode");
+
+                    b.ToTable("StudentCourseStatuses");
+                });
+
             modelBuilder.Entity("PADAYON.Models.CourseOffering", b =>
                 {
                     b.HasOne("PADAYON.Models.Course", null)
@@ -121,6 +170,24 @@ namespace PADAYON.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PADAYON.Models.Course", null)
+                        .WithMany()
+                        .HasForeignKey("ProgramCode", "CourseCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PADAYON.Models.Enrollment", b =>
+                {
+                    b.HasOne("PADAYON.Models.CourseOffering", null)
+                        .WithMany()
+                        .HasForeignKey("OfferingID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PADAYON.Models.StudentCourseStatus", b =>
+                {
                     b.HasOne("PADAYON.Models.Course", null)
                         .WithMany()
                         .HasForeignKey("ProgramCode", "CourseCode")

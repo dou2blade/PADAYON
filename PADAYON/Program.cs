@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using PADAYON.Data;
+using PADAYON.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<CourseEligibilityService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 

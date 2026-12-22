@@ -11,11 +11,13 @@ public class CourseNetworkViewModel
     public string AcademicYear { get; set; } = string.Empty;
 
     public string Semester { get; set; } = string.Empty;
+
+    public string ProgramCode { get; set; } = "BSCS";
 }
 
 public class CourseNode
 {
-    public string ProgramCode { get; set; } = string.Empty;
+    public string ProgramCode { get; set; } = "BSCS";
 
     public string CourseCode { get; set; } = string.Empty;
 
@@ -26,6 +28,10 @@ public class CourseNode
     public int Term { get; set; }
 
     public string AvailabilityStatus { get; set; } = "Not Recorded";
+
+    public string StudentStatus { get; set; } = "Not Recorded";
+
+    public string EligibilityStatus { get; set; } = "Not Calculated";
 
     public string? UnavailabilityReason { get; set; }
 }

@@ -12,6 +12,18 @@
     <form asp-action="Index" method="get" class="row g-3 mb-4">
 
         <div class="col-md-4">
+            <label for="programCode" class="form-label">Program</label>
+            <select id="programCode" name="programCode" class="form-select">
+                <option value="BSCS" selected="@(Model.ProgramCode == "BSCS")">
+                    BS Computer Science
+                </option>
+                <option value="BSIT" selected="@(Model.ProgramCode == "BSIT")">
+                    BS Information Technology
+                </option>
+            </select>
+        </div>
+
+        <div class="col-md-4">
             <label for="academicYear" class="form-label">
                 Academic Year
             </label>
@@ -184,8 +196,6 @@
 
     <div style="margin-top: 20px; padding: 20px; border: 1px solid #dee2e6; border-radius: 8px;">
 
-        <h4>Course Failure Simulation</h4>
-
         <p>Select a course to simulate its failure and identify affected courses.</p>
 
         <div class="mb-3">
@@ -212,16 +222,6 @@
     <button id="resetSimulation" class="btn btn-secondary">
         Reset Simulation
     </button>
-
-    </div>
-    <div id="simulationResults"
-        style="margin-top: 20px; padding: 20px; border: 1px solid #dee2e6; border-radius: 8px; display: none;">
-
-        <h4>Simulation Results</h4>
-
-        <div id="simulationMessage"></div>
-
-        <ul id="affectedCoursesList"></ul>
 
     </div>
 
@@ -336,84 +336,6 @@
             document.getElementById("detailTitle").textContent = selectedNode.courseTitle;
             document.getElementById("detailUnits").textContent = selectedNode.units;
             document.getElementById("detailTerm").textContent = selectedNode.term;
-        }
-    });
-
-    document.getElementById("simulateFailure").addEventListener("click", async function () {
-
-        const failedCourse = document.getElementById("failedCourse").value;
-
-        if (!failedCourse) {
-            alert("Please select a course first.");
-            return;
-        }
-
-        const resultsPanel = document.getElementById("simulationResults");
-        const message = document.getElementById("simulationMessage");
-        const affectedList = document.getElementById("affectedCoursesList");
-
-        try {
-            const response = await fetch(
-                `@Url.Action("SimulateFailure", "CourseNetwork")?failedCourse=${encodeURIComponent(failedCourse)}`
-            );
-
-            if (!response.ok) {
-                throw new Error("Unable to perform the simulation.");
-            }
-
-            const data = await response.json();
-            nodes.update(
-                nodes.get().map(node => ({
-                    id: node.id,
-                    color: {
-                        background: "#D3AF37",
-                        border: "#001C47"
-                    }
-                }))
-            );
-            nodes.update({
-                id: failedCourse,
-                color: {
-                    background: "#DC3545",
-                    border: "#842029"
-                }
-            });
-            data.affectedCourses.forEach(course => {
-
-                const courseId = `${course.programCode}|${course.courseCode}`;
-
-                nodes.update({
-                    id: courseId,
-                    color: {
-                        background: "#FD7E14",
-                        border: "#984C0C"
-                    }
-                });
-
-            });
-
-            affectedList.innerHTML = "";
-
-            resultsPanel.style.display = "block";
-
-            if (data.affectedCourses.length === 0) {
-                message.textContent = "No downstream courses are affected by this unavailability.";
-            } else {
-                message.textContent =
-                    `${data.affectedCourses.length} course(s) affected by this unavailability:`;
-
-                data.affectedCourses.forEach(course => {
-                    const listItem = document.createElement("li");
-
-                    listItem.textContent =
-                        `${course.programCode} - ${course.courseCode} - ${course.title}`;
-
-                    affectedList.appendChild(listItem);
-                });
-            }
-
-        } catch (error) {
-            alert(error.message);
         }
     });
 

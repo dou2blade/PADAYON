@@ -50,6 +50,16 @@ namespace PADAYON.Controllers
             [Bind("ProgramCode,CourseCode,Title,Units,Term")]
             Course course)
         {
+            var allowedPrograms = new[] { "BSCS", "BSIT" };
+
+            if (!allowedPrograms.Contains(course.ProgramCode))
+            {
+                ModelState.AddModelError(
+                    "ProgramCode",
+                    "Only BSCS and BSIT programs are allowed."
+                );
+            }
+
             if (ModelState.IsValid)
             {
                 _context.Add(course);
@@ -135,11 +145,41 @@ namespace PADAYON.Controllers
             var course = await _context.Courses
                 .FindAsync(programCode, courseCode);
 
-            if (course != null)
+            if (course == null)
             {
-                _context.Courses.Remove(course);
-                await _context.SaveChangesAsync();
+                return NotFound();
             }
+            
+            var hasOfferings = await _context.CourseOfferings
+                .AnyAsync(o =>
+                    o.ProgramCode == programCode &&
+                    o.CourseCode == courseCode);
+
+            if (hasOfferings)
+            {
+                TempData["ErrorMessage"] =
+                    "Cannot delete this course because it has existing course offerings. Delete those offerings first.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            var hasPrerequisites = await _context.CoursePrerequisites
+                .AnyAsync(p =>
+                    (p.ProgramCode == programCode &&
+                    p.CourseCode == courseCode) ||
+                    (p.PrerequisiteProgramCode == programCode &&
+                    p.PrerequisiteCourseCode == courseCode));
+
+            if (hasPrerequisites)
+            {
+                TempData["ErrorMessage"] =
+                    "Cannot delete this course because it is involved in prerequisite records. Remove those prerequisite records first.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.Courses.Remove(course);
+            await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }

@@ -13,8 +13,16 @@
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="ProgramCode" class="control-label"></label>
-                <input asp-for="ProgramCode" class="form-control" />
+                <label asp-for="ProgramCode" class="control-label">
+                    Program
+                </label>
+
+                <select asp-for="ProgramCode" class="form-control">
+                    <option value="">-- Select Program --</option>
+                    <option value="BSCS">BS Computer Science</option>
+                    <option value="BSIT">BS Information Technology</option>
+                </select>
+
                 <span asp-validation-for="ProgramCode" class="text-danger"></span>
             </div>
             <div class="form-group">
