@@ -13,6 +13,8 @@ public class CourseNetworkViewModel
     public string Semester { get; set; } = string.Empty;
 
     public string ProgramCode { get; set; } = "BSCS";
+
+    public string UserId { get; set; } = string.Empty;
 }
 
 public class CourseNode

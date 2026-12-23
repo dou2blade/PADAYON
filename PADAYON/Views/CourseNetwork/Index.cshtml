@@ -10,6 +10,7 @@
 
 
     <form asp-action="Index" method="get" class="row g-3 mb-4">
+    <input type="hidden" name="userId" value="@Model.UserId" />
 
         <div class="col-md-4">
             <label for="programCode" class="form-label">Program</label>
@@ -112,6 +113,8 @@
                 <th>Program Code</th>
                 <th>Course Code</th>
                 <th>Title</th>
+                <th>Student Status</th>
+                <th>Eligibility</th>
                 <th>Availability</th>
                 <th>Reason</th>
             </tr>
@@ -124,6 +127,39 @@
                     <td>@node.ProgramCode</td>
                     <td>@node.CourseCode</td>
                     <td>@node.Title</td>
+                    <td>
+                        @if (node.StudentStatus == "Passed")
+                        {
+                            <span class="badge bg-success">Passed</span>
+                        }
+                        else if (node.StudentStatus == "Failed")
+                        {
+                            <span class="badge bg-danger">Failed</span>
+                        }
+                        else if (node.StudentStatus == "Taking")
+                        {
+                            <span class="badge bg-primary">Taking</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Not Recorded</span>
+                        }
+                    </td>
+
+                    <td>
+                        @if (node.EligibilityStatus == "Eligible")
+                        {
+                            <span class="badge bg-success">Eligible</span>
+                        }
+                        else if (node.EligibilityStatus == "Blocked")
+                        {
+                            <span class="badge bg-danger">Blocked</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Not Calculated</span>
+                        }
+                    </td>
                     <td>
                         @if (node.AvailabilityStatus == "Available")
                         {
@@ -191,6 +227,10 @@
         <p><strong>Title:</strong> <span id="detailTitle"></span></p>
         <p><strong>Units:</strong> <span id="detailUnits"></span></p>
         <p><strong>Term:</strong> <span id="detailTerm"></span></p>
+        <p><strong>Student Status:</strong> <span id="detailStudentStatus"></span></p>
+        <p><strong>Eligibility:</strong> <span id="detailEligibility"></span></p>
+        <p><strong>Availability:</strong> <span id="detailAvailability"></span></p>
+        <p><strong>Unavailability Reason:</strong> <span id="detailReason"></span></p>
 
     </div>
 
@@ -243,7 +283,11 @@
                 courseCode = n.CourseCode,
                 courseTitle = n.Title,
                 units = n.Units,
-                term = n.Term
+                term = n.Term,
+                studentStatus = n.StudentStatus,
+                eligibilityStatus = n.EligibilityStatus,
+                availabilityStatus = n.AvailabilityStatus,
+                unavailabilityReason = n.UnavailabilityReason
             })
         ))
     );
@@ -336,6 +380,10 @@
             document.getElementById("detailTitle").textContent = selectedNode.courseTitle;
             document.getElementById("detailUnits").textContent = selectedNode.units;
             document.getElementById("detailTerm").textContent = selectedNode.term;
+            document.getElementById("detailStudentStatus").textContent = selectedNode.studentStatus;
+            document.getElementById("detailEligibility").textContent = selectedNode.eligibilityStatus;
+            document.getElementById("detailAvailability").textContent = selectedNode.availabilityStatus;
+            document.getElementById("detailReason").textContent = selectedNode.unavailabilityReason || "-";
         }
     });
 

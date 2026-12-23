@@ -1,10 +1,10 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PADAYON.Data;
 using PADAYON.Models;
 using PADAYON.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using PADAYON.ViewModels;
 
 namespace PADAYON.Controllers;
 
@@ -29,6 +29,55 @@ public class EnrollmentController : Controller
             .ToListAsync();
 
         return View(enrollments);
+    }
+
+    public async Task<IActionResult> AvailableCourses(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return BadRequest("A student account User ID is required.");
+        }
+
+        var offerings = await (
+            from offering in _context.CourseOfferings
+            join course in _context.Courses
+                on new { offering.ProgramCode, offering.CourseCode }
+                equals new { course.ProgramCode, course.CourseCode }
+            where offering.AvailabilityStatus == "Available"
+                && (offering.ProgramCode == "BSCS" ||
+                    offering.ProgramCode == "BSIT")
+            orderby offering.AcademicYear,
+                    offering.Semester,
+                    offering.ProgramCode,
+                    offering.CourseCode
+            select new AvailableCourseViewModel
+            {
+                OfferingID = offering.OfferingID,
+                ProgramCode = offering.ProgramCode,
+                CourseCode = offering.CourseCode,
+                CourseTitle = course.Title,
+                AcademicYear = offering.AcademicYear,
+                Semester = offering.Semester
+            }
+        ).ToListAsync();
+
+        var eligibleCourses = new List<AvailableCourseViewModel>();
+
+        foreach (var offering in offerings)
+        {
+            var isEligible = await _eligibilityService.IsEligibleAsync(
+                userId,
+                offering.ProgramCode,
+                offering.CourseCode
+            );
+
+            if (isEligible)
+            {
+                eligibleCourses.Add(offering);
+            }
+        }
+
+        return View("AvailableCourses", eligibleCourses);
     }
 
 
@@ -69,14 +118,11 @@ public class EnrollmentController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(string userId, int offeringID)
     {
-        if (string.IsNullOrWhiteSpace(userId) ||
-            !System.Text.RegularExpressions.Regex.IsMatch(
-                userId,
-                @"^\d{4}-\d{5}-[A-Z]{2}-\d$"))
+        if (string.IsNullOrWhiteSpace(userId))
         {
             ModelState.AddModelError(
                 "userId",
-                "Please enter a valid Student ID."
+                "Please provide a valid student account User ID."
             );
         }
 
@@ -199,11 +245,11 @@ public async Task<IActionResult> Edit(int? id)
             return NotFound();
         }
 
-        if (string.IsNullOrWhiteSpace(userId) || !System.Text.RegularExpressions.Regex.IsMatch(userId, @"^\d{4}-\d{5}-[A-Z]{2}-\d$") || offeringID <= 0)
+        if (string.IsNullOrWhiteSpace(userId) || offeringID <= 0)
         {
             ModelState.AddModelError(
                 "",
-                "Please provide a valid Student ID and course offering."
+                "Please provide a valid student account User ID and course offering."
             );
         }
         else

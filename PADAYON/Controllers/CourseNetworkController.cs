@@ -2,19 +2,22 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PADAYON.Data;
 using PADAYON.ViewModels;
+using PADAYON.Services;
 
 namespace PADAYON.Controllers;
 
 public class CourseNetworkController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly CourseEligibilityService _eligibilityService;
 
-    public CourseNetworkController(ApplicationDbContext context)
+    public CourseNetworkController(ApplicationDbContext context, CourseEligibilityService eligibilityService)
     {
         _context = context;
+        _eligibilityService = eligibilityService;
     }
 
-    public async Task<IActionResult> Index(string? academicYear, string? semester, string? programCode)
+    public async Task<IActionResult> Index(string? academicYear, string? semester, string? programCode, string? userId)
     {
         academicYear ??= "2026-2027";
         semester ??= "First Semester";
@@ -33,43 +36,86 @@ public class CourseNetworkController : Controller
             .ToListAsync();
 
         var prerequisites = await _context.CoursePrerequisites
-            .Where(p => p.ProgramCode == programCode &&
-                        p.PrerequisiteProgramCode == programCode)
+            .Where(p => p.ProgramCode == programCode)
             .ToListAsync();
 
+        var externalPrerequisiteCourses = await (
+            from course in _context.Courses
+            join prerequisite in _context.CoursePrerequisites
+                on new { course.ProgramCode, course.CourseCode }
+                equals new
+                {
+                    ProgramCode = prerequisite.PrerequisiteProgramCode,
+                    CourseCode = prerequisite.PrerequisiteCourseCode
+                }
+            where prerequisite.ProgramCode == programCode
+                && course.ProgramCode != programCode
+            select course
+        ).Distinct().ToListAsync();
+
+        courses.AddRange(externalPrerequisiteCourses);
+
+        var relevantProgramCodes = courses
+            .Select(c => c.ProgramCode)
+            .Distinct()
+            .ToList();
+
         var offerings = await _context.CourseOfferings
-            .Where(o => o.ProgramCode == programCode &&
+            .Where(o => relevantProgramCodes.Contains(o.ProgramCode) &&
                         o.AcademicYear == academicYear &&
                         o.Semester == semester)
             .ToListAsync();
+
+        var studentStatuses = string.IsNullOrWhiteSpace(userId)
+            ? new List<Models.StudentCourseStatus>()
+            : await _context.StudentCourseStatuses
+                .Where(s => s.UserId == userId)
+                .ToListAsync();
 
         var viewModel = new CourseNetworkViewModel
         {
             AcademicYear = academicYear,
             Semester = semester,
-            ProgramCode = programCode
+            ProgramCode = programCode,
+            UserId = userId ?? string.Empty
         };
 
-        viewModel.Nodes = courses.Select(c =>
-        {
-            var offering = offerings.FirstOrDefault(o =>
-                o.ProgramCode == c.ProgramCode &&
-                o.CourseCode == c.CourseCode);
+        viewModel.Nodes = new List<CourseNode>();
 
-            return new CourseNode
+        foreach (var course in courses)
+        {
+            var offering = offerings.FirstOrDefault(o => o.ProgramCode == course.ProgramCode && o.CourseCode == course.CourseCode);
+
+            var studentStatus = studentStatuses.FirstOrDefault(s => s.ProgramCode == course.ProgramCode && s.CourseCode == course.CourseCode);
+
+            var eligibilityStatus = "Not Calculated";
+
+            if (!string.IsNullOrWhiteSpace(userId) && studentStatus == null)
             {
-                ProgramCode = c.ProgramCode,
-                CourseCode = c.CourseCode,
-                Title = c.Title,
-                Units = c.Units,
-                Term = c.Term,
+                var isEligible = await _eligibilityService.IsEligibleAsync(userId, course.ProgramCode, course.CourseCode
+                );
+
+                eligibilityStatus = isEligible ? "Eligible" : "Blocked";
+            }
+
+            viewModel.Nodes.Add(new CourseNode
+            {
+                ProgramCode = course.ProgramCode,
+                CourseCode = course.CourseCode,
+                Title = course.Title,
+                Units = course.Units,
+                Term = course.Term,
 
                 AvailabilityStatus = offering?.AvailabilityStatus
                     ?? "Not Recorded",
 
-                UnavailabilityReason = offering?.UnavailabilityReason
-            };
-        }).ToList();
+                UnavailabilityReason = offering?.UnavailabilityReason,
+
+                StudentStatus = studentStatus?.Status ?? "Not Recorded",
+
+                EligibilityStatus = eligibilityStatus
+            });
+        }
 
         viewModel.Edges = prerequisites.Select(p => new CourseEdge
         {
