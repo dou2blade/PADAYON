@@ -5,17 +5,15 @@ namespace PADAYON.Models;
 public class StudentCourseStatus
 {
     [Required]
-    [MaxLength(15)]
-    [RegularExpression(
-        @"^\d{4}-\d{5}-[A-Z]{2}-\d$",
-        ErrorMessage = "Student ID must follow the format YYYY-XXXXX-MN-0."
-    )]
-    public string StudentID { get; set; } = string.Empty;
+    [StringLength(450)]
+    public string UserId { get; set; } = string.Empty;
 
     [Required]
+    [StringLength(10)]
     public string ProgramCode { get; set; } = string.Empty;
 
     [Required]
+    [StringLength(20)]
     public string CourseCode { get; set; } = string.Empty;
 
     [Required]

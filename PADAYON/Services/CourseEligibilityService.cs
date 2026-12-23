@@ -13,13 +13,13 @@ public class CourseEligibilityService
     }
 
     public async Task<bool> IsEligibleAsync(
-        string studentID,
+        string userId,
         string programCode,
         string courseCode)
     {
         var currentStatus = await _context.StudentCourseStatuses
             .FirstOrDefaultAsync(s =>
-                s.StudentID == studentID &&
+                s.UserId == userId &&
                 s.ProgramCode == programCode &&
                 s.CourseCode == courseCode);
         if (currentStatus != null &&
@@ -39,7 +39,7 @@ public class CourseEligibilityService
         {
             var prerequisitePassed =
                 await _context.StudentCourseStatuses.AnyAsync(s =>
-                    s.StudentID == studentID &&
+                    s.UserId == userId &&
                     s.ProgramCode == prerequisite.PrerequisiteProgramCode &&
                     s.CourseCode == prerequisite.PrerequisiteCourseCode &&
                     s.Status == "Passed");

@@ -15,27 +15,28 @@
 <table class="table table-striped">
     <thead>
         <tr>
-            <th>Student ID</th>
+            <th>Student Account User ID</th>
             <th>Program</th>
             <th>Course Code</th>
-            <th>Status</th>
+            <th>Academic Status</th>
+            <th>Actions</th>
         </tr>
     </thead>
-    <th>Actions</th>
+
     <tbody>
         @foreach (var item in Model)
         {
             <tr>
-                <td>@item.StudentID</td>
+                <td>@item.UserId</td>
                 <td>@item.ProgramCode</td>
                 <td>@item.CourseCode</td>
                 <td>@item.Status</td>
                 <td>
                     <a asp-action="Edit"
-                    asp-route-studentID="@item.StudentID"
-                    asp-route-programCode="@item.ProgramCode"
-                    asp-route-courseCode="@item.CourseCode"
-                    class="btn btn-sm btn-warning">
+                       asp-route-userId="@item.UserId"
+                       asp-route-programCode="@item.ProgramCode"
+                       asp-route-courseCode="@item.CourseCode"
+                       class="btn btn-sm btn-warning">
                         Edit
                     </a>
                 </td>

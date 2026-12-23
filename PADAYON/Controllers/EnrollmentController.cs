@@ -24,7 +24,7 @@ public class EnrollmentController : Controller
     public async Task<IActionResult> Index()
     {
         var enrollments = await _context.Enrollments
-            .OrderBy(e => e.StudentID)
+            .OrderBy(e => e.UserId)
             .ThenBy(e => e.OfferingID)
             .ToListAsync();
 
@@ -67,15 +67,15 @@ public class EnrollmentController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(string studentID, int offeringID)
+    public async Task<IActionResult> Create(string userId, int offeringID)
     {
-        if (string.IsNullOrWhiteSpace(studentID) ||
+        if (string.IsNullOrWhiteSpace(userId) ||
             !System.Text.RegularExpressions.Regex.IsMatch(
-                studentID,
+                userId,
                 @"^\d{4}-\d{5}-[A-Z]{2}-\d$"))
         {
             ModelState.AddModelError(
-                "StudentID",
+                "userId",
                 "Please enter a valid Student ID."
             );
         }
@@ -118,7 +118,7 @@ public class EnrollmentController : Controller
         {
             // Check academic eligibility.
             var isEligible = await _eligibilityService.IsEligibleAsync(
-                studentID,
+                userId,
                 offering.ProgramCode,
                 offering.CourseCode
             );
@@ -133,7 +133,7 @@ public class EnrollmentController : Controller
 
             // Prevent duplicate enrollment.
             var alreadyEnrolled = await _context.Enrollments.AnyAsync(e =>
-                e.StudentID == studentID &&
+                e.UserId == userId &&
                 e.OfferingID == offeringID);
 
             if (alreadyEnrolled)
@@ -153,7 +153,7 @@ public class EnrollmentController : Controller
 
         var enrollment = new Enrollment
         {
-            StudentID = studentID,
+            UserId = userId,
             OfferingID = offeringID
         };
 
@@ -188,7 +188,7 @@ public async Task<IActionResult> Edit(int? id)
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         int id,
-        string studentID,
+        string userId,
         int offeringID)
     {
         var enrollment = await _context.Enrollments
@@ -199,7 +199,7 @@ public async Task<IActionResult> Edit(int? id)
             return NotFound();
         }
 
-        if (string.IsNullOrWhiteSpace(studentID) || !System.Text.RegularExpressions.Regex.IsMatch(studentID, @"^\d{4}-\d{5}-[A-Z]{2}-\d$") || offeringID <= 0)
+        if (string.IsNullOrWhiteSpace(userId) || !System.Text.RegularExpressions.Regex.IsMatch(userId, @"^\d{4}-\d{5}-[A-Z]{2}-\d$") || offeringID <= 0)
         {
             ModelState.AddModelError(
                 "",
@@ -231,7 +231,7 @@ public async Task<IActionResult> Edit(int? id)
             else
             {
                 var isEligible = await _eligibilityService.IsEligibleAsync(
-                    studentID,
+                    userId,
                     offering.ProgramCode,
                     offering.CourseCode
                 );
@@ -245,7 +245,7 @@ public async Task<IActionResult> Edit(int? id)
                 }
 
                 var duplicate = await _context.Enrollments.AnyAsync(e =>
-                    e.StudentID == studentID &&
+                    e.UserId == userId &&
                     e.OfferingID == offeringID &&
                     e.EnrollmentID != id);
 
@@ -265,7 +265,7 @@ public async Task<IActionResult> Edit(int? id)
             return View(enrollment);
         }
 
-        enrollment.StudentID = studentID;
+        enrollment.UserId = userId;
         enrollment.OfferingID = offeringID;
 
         await _context.SaveChangesAsync();

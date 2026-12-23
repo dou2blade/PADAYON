@@ -4,9 +4,11 @@ namespace PADAYON.Models;
 public class Course
 {
     [Required]
+    [StringLength(10)]
     public string ProgramCode { get; set; } = string.Empty;
 
     [Required]
+    [StringLength(20)]
     public string CourseCode { get; set; } = string.Empty;
 
     [Required]

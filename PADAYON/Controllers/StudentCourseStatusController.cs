@@ -18,7 +18,7 @@ public class StudentCourseStatusController : Controller
     public async Task<IActionResult> Index()
     {
         var statuses = await _context.StudentCourseStatuses
-            .OrderBy(s => s.StudentID)
+            .OrderBy(s => s.UserId)
             .ThenBy(s => s.ProgramCode)
             .ThenBy(s => s.CourseCode)
             .ToListAsync();
@@ -49,12 +49,11 @@ public class StudentCourseStatusController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(string studentID, string? selectedCourse, string status)
+    public async Task<IActionResult> Create(string userId, string? selectedCourse, string status)
     {
-        if (string.IsNullOrWhiteSpace(studentID) || !System.Text.RegularExpressions.Regex.IsMatch(studentID, @"^\d{4}-\d{5}-[A-Z]{2}-\d$"))
+        if (string.IsNullOrWhiteSpace(userId))
         {
-            ModelState.AddModelError("StudentID", "Please enter a valid Student ID in the format YYYY-XXXXX-MN-0."
-            );
+            ModelState.AddModelError("userId", "Please select a student account.");
         }
 
         if (string.IsNullOrWhiteSpace(selectedCourse))
@@ -101,7 +100,7 @@ public class StudentCourseStatusController : Controller
         }
 
         var duplicate = await _context.StudentCourseStatuses.AnyAsync(s =>
-            s.StudentID == studentID &&
+            s.UserId == userId &&
             s.ProgramCode == programCode &&
             s.CourseCode == courseCode);
 
@@ -116,7 +115,7 @@ public class StudentCourseStatusController : Controller
 
         var studentStatus = new StudentCourseStatus
         {
-            StudentID = studentID,
+            UserId = userId,
             ProgramCode = programCode,
             CourseCode = courseCode,
             Status = status
@@ -128,11 +127,11 @@ public class StudentCourseStatusController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-public async Task<IActionResult> Edit(string studentID, string programCode, string courseCode)
+public async Task<IActionResult> Edit(string userId, string programCode, string courseCode)
 {
     var studentStatus = await _context.StudentCourseStatuses
         .FirstOrDefaultAsync(s =>
-            s.StudentID == studentID &&
+            s.UserId == userId &&
             s.ProgramCode == programCode &&
             s.CourseCode == courseCode);
 
@@ -146,7 +145,7 @@ public async Task<IActionResult> Edit(string studentID, string programCode, stri
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(string studentID, string programCode, string courseCode, string status)
+    public async Task<IActionResult> Edit(string userId, string programCode, string courseCode, string status)
     {
         if (status != "Passed" && status != "Failed" && status != "Taking")
         {
@@ -155,7 +154,7 @@ public async Task<IActionResult> Edit(string studentID, string programCode, stri
 
             var invalidRecord = await _context.StudentCourseStatuses
                 .FirstOrDefaultAsync(s =>
-                    s.StudentID == studentID &&
+                    s.UserId == userId &&
                     s.ProgramCode == programCode &&
                     s.CourseCode == courseCode);
 
@@ -169,7 +168,7 @@ public async Task<IActionResult> Edit(string studentID, string programCode, stri
 
         var studentStatus = await _context.StudentCourseStatuses
             .FirstOrDefaultAsync(s =>
-                s.StudentID == studentID &&
+                s.UserId == userId &&
                 s.ProgramCode == programCode &&
                 s.CourseCode == courseCode);
 

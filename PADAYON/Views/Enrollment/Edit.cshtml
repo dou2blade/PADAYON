@@ -11,12 +11,12 @@
     <input type="hidden" name="id" value="@Model.EnrollmentID" />
 
     <div class="form-group mb-3">
-        <label for="studentID">Student ID</label>
+        <label for="userId">Student ID</label>
         <input type="text"
-            id="studentID"
-            name="studentID"
+            id="userId"
+            name="userId"
             class="form-control"
-            value="@(Model?.StudentID ?? "")"
+            value="@(Model?.UserId ?? "")"
             placeholder="YYYY-XXXXX-MN-0"
             pattern="[0-9]{4}-[0-9]{5}-[A-Z]{2}-[0-9]"
             required />

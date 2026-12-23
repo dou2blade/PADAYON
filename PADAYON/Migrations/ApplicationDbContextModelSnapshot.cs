@@ -24,10 +24,12 @@ namespace PADAYON.Migrations
             modelBuilder.Entity("PADAYON.Models.Course", b =>
                 {
                     b.Property<string>("ProgramCode")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("CourseCode")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("Term")
                         .HasColumnType("int");
@@ -62,11 +64,13 @@ namespace PADAYON.Migrations
 
                     b.Property<string>("CourseCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("ProgramCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("Semester")
                         .IsRequired()
@@ -86,16 +90,20 @@ namespace PADAYON.Migrations
             modelBuilder.Entity("PADAYON.Models.CoursePrerequisite", b =>
                 {
                     b.Property<string>("ProgramCode")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("CourseCode")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("PrerequisiteProgramCode")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("PrerequisiteCourseCode")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("ProgramCode", "CourseCode", "PrerequisiteProgramCode", "PrerequisiteCourseCode");
 
@@ -115,16 +123,15 @@ namespace PADAYON.Migrations
                     b.Property<int>("OfferingID")
                         .HasColumnType("int");
 
-                    b.Property<string>("StudentID")
+                    b.Property<string>("UserId")
                         .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("EnrollmentID");
 
                     b.HasIndex("OfferingID");
 
-                    b.HasIndex("StudentID", "OfferingID")
+                    b.HasIndex("UserId", "OfferingID")
                         .IsUnique();
 
                     b.ToTable("Enrollments");
@@ -132,21 +139,25 @@ namespace PADAYON.Migrations
 
             modelBuilder.Entity("PADAYON.Models.StudentCourseStatus", b =>
                 {
-                    b.Property<string>("StudentID")
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ProgramCode")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("CourseCode")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("StudentID", "ProgramCode", "CourseCode");
+                    b.HasKey("UserId", "ProgramCode", "CourseCode");
+
+                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("UserId", "ProgramCode", "CourseCode"), false);
 
                     b.HasIndex("ProgramCode", "CourseCode");
 

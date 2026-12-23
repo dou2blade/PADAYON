@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using PADAYON.Models;
 
@@ -77,10 +76,11 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<StudentCourseStatus>()
             .HasKey(s => new
             {
-                s.StudentID,
+                s.UserId,
                 s.ProgramCode,
                 s.CourseCode
-            });
+            })
+            .IsClustered(false);
 
         modelBuilder.Entity<StudentCourseStatus>()
             .HasOne<Course>()
@@ -104,7 +104,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<Enrollment>()
             .HasIndex(e => new
             {
-                e.StudentID,
+                e.UserId,
                 e.OfferingID
             })
             .IsUnique();
