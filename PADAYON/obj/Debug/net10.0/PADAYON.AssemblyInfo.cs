@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("ffd79b06-09a2-4076-870c-df97c6769296")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("PADAYON")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7c86c8109634d90247ff647a7a869801e682306c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+59745ffc72c0f3d84979b9b01267f1f44279eafc")]
 [assembly: System.Reflection.AssemblyProductAttribute("PADAYON")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PADAYON")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

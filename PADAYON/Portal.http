@@ -1,0 +1,200 @@
+@baseUrl = http://localhost:5177
+@studentId = replace-with-student-id
+@ticketId = 1
+@announcementId = 1
+@requestVerificationToken = copy-from-an-authenticated-portal-page
+
+### Sign in, then add the Identity cookie to the REST Client cookie jar.
+### Copy the antiforgery token from an authenticated page into @requestVerificationToken.
+
+### Current user
+GET {{baseUrl}}/api/portal/me
+
+### Student dashboard
+GET {{baseUrl}}/api/portal/dashboard
+
+### Student enrollment options
+GET {{baseUrl}}/api/portal/enrollment
+
+### Enroll in or drop an eligible course
+PUT {{baseUrl}}/api/portal/enrollment
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "courseCode": "COMP 002",
+  "enroll": true
+}
+
+### Confirm enrollment
+POST {{baseUrl}}/api/portal/enrollment/confirm
+RequestVerificationToken: {{requestVerificationToken}}
+
+### Student subjects and course history
+GET {{baseUrl}}/api/portal/subjects
+
+### Current academic term
+GET {{baseUrl}}/api/portal/term
+
+### Update current term
+PUT {{baseUrl}}/api/portal/term
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "semester": "1st Semester",
+  "schoolYear": "2025-2026"
+}
+
+### Open enrollment
+PUT {{baseUrl}}/api/portal/term/enrollment
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "isOpen": true
+}
+
+### Search students by number or name
+GET {{baseUrl}}/api/portal/students?query=2024-00481
+
+### Get a student record
+GET {{baseUrl}}/api/portal/students/{{studentId}}
+
+### Missing student returns 404
+GET {{baseUrl}}/api/portal/students/does-not-exist
+
+### Update a student profile
+PUT {{baseUrl}}/api/portal/students/{{studentId}}
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "firstName": "Juan",
+  "middleName": "Reyes",
+  "lastName": "Dela Cruz",
+  "programCode": "BSCS",
+  "yearLevel": "2nd",
+  "academicStatus": "Regular Standing"
+}
+
+### Record a passed or failed subject
+PUT {{baseUrl}}/api/portal/students/{{studentId}}/courses/COMP%20002/tag
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "status": "PASSED"
+}
+
+### Manual staff enrollment override while enrollment is closed
+PUT {{baseUrl}}/api/portal/students/{{studentId}}/courses/COMP%20002/enrollment
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "enroll": true
+}
+
+### Update the signed-in staff profile
+PUT {{baseUrl}}/api/portal/staff-profile
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "firstName": "Marco",
+  "middleName": "Santos",
+  "lastName": "Lim",
+  "campus": "Manila (PUP)",
+  "department": "College of Computer and Information Science"
+}
+
+### Change password
+POST {{baseUrl}}/api/portal/password
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "currentPassword": "current-password",
+  "newPassword": "NewPassword123!"
+}
+
+### List the signed-in student's tickets
+GET {{baseUrl}}/api/tickets/mine
+
+### Get one ticket owned by the signed-in student
+GET {{baseUrl}}/api/tickets/{{ticketId}}
+
+### Create a support ticket
+POST {{baseUrl}}/api/tickets
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "category": "Enrollment / Subject Concern",
+  "subject": "Course enrollment question",
+  "message": "Please review my enrollment request."
+}
+
+### Current staff ticket queue
+GET {{baseUrl}}/api/tickets/queue
+
+### Resolved ticket archive
+GET {{baseUrl}}/api/tickets/resolved
+
+### Reply to an open ticket in the current staff queue
+POST {{baseUrl}}/api/tickets/{{ticketId}}/replies
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "text": "We are reviewing your request."
+}
+
+### Escalate a CCIS ticket to the Registrar
+POST {{baseUrl}}/api/tickets/{{ticketId}}/escalate
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "text": "Requires registrar action."
+}
+
+### Resolve an open ticket in the current staff queue
+POST {{baseUrl}}/api/tickets/{{ticketId}}/resolve
+RequestVerificationToken: {{requestVerificationToken}}
+
+### List active announcements
+GET {{baseUrl}}/api/announcements
+
+### List archived announcements
+GET {{baseUrl}}/api/announcements?archived=true
+
+### Create an announcement
+POST {{baseUrl}}/api/announcements
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "title": "Enrollment reminder",
+  "body": "Check the portal for current enrollment information."
+}
+
+### Update an announcement
+PUT {{baseUrl}}/api/announcements/{{announcementId}}
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "title": "Updated enrollment reminder",
+  "body": "Check the portal for the latest enrollment information."
+}
+
+### Archive or restore an announcement
+PATCH {{baseUrl}}/api/announcements/{{announcementId}}/archive
+Content-Type: application/json
+RequestVerificationToken: {{requestVerificationToken}}
+
+{
+  "archived": true
+}

@@ -53,6 +53,7 @@
 .table-scroll {
   width: 100%;
   overflow-x: auto;
+  border-radius: 6px;
 }
 
 .record-table {
@@ -78,6 +79,57 @@
 
 .record-table tbody tr:hover {
   background: var(--lighter-grey);
+}
+
+.search-results,
+.student-record-panel {
+  margin-bottom: 20px;
+}
+
+.search-results .card-title,
+.student-editor-card .card-title,
+.student-courses-card .card-title {
+  margin-bottom: 12px;
+}
+
+.search-results-empty {
+  margin: 0;
+  color: var(--darker-grey-2);
+}
+
+.search-results .record-select-button,
+.student-course-table .record-action-button {
+  width: auto;
+  min-width: 72px;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+
+.student-course-table .record-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.student-course-table td:last-child {
+  min-width: 260px;
+}
+
+.student-course-table td:last-child .record-action-button {
+  margin: 2px;
+}
+
+.student-courses-card {
+  padding: 16px;
+}
+
+.student-courses-card .card-title {
+  margin-bottom: 12px;
+}
+
+.student-edit-actions .btn-profile-primary {
+  width: auto;
+  min-width: 140px;
+  padding: 9px 18px;
 }
 
 .staff-toolbar.compact-toolbar {
@@ -109,5 +161,9 @@
 @media (max-width: 768px) {
   .student-edit-grid {
     grid-template-columns: 1fr;
+  }
+
+  .student-course-table td:last-child {
+    min-width: 220px;
   }
 }
