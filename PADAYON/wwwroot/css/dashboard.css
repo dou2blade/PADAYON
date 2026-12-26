@@ -1,7 +1,7 @@
 @media (max-width: 960px) {
   .dashboard-layout,
   .summary-grid {
-    flex-direction: column;
+  flex-direction: column;
   }
 }
 
@@ -268,41 +268,42 @@
 .staff-nav a:hover {
   background: var(--maroon);
   color: var(--white);
+  text-decoration: none;
 }
 
 .term-form {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
 }
 
 .term-form select,
 .term-form input {
-    padding: 8px 12px;
-    border: 1.5px solid var(--darker-grey);
-    border-radius: 6px;
-    font-size: 0.88rem;
-    font-family: inherit;
-    background: var(--white);
-    color: var(--black);
-    margin: 0;
-    outline: none;
+  padding: 8px 12px;
+  border: 1.5px solid var(--darker-grey);
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-family: inherit;
+  background: var(--white);
+  color: var(--black);
+  margin: 0;
+  outline: none;
 }
 
 .term-form select:focus,
 .term-form input:focus {
-    border-color: var(--maroon);
+  border-color: var(--maroon);
 }
 
 .enroll-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding-top: 10px;
-    border-top: 1px solid var(--grey);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--grey);
 }
 
 .staff-toolbar {

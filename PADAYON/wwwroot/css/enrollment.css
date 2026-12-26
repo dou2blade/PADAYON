@@ -1,69 +1,69 @@
 .enroll-banner {
-    background: var(--white);
-    border: 1px solid var(--darker-grey);
-    border-radius: 8px;
-    padding: 14px 18px;
-    margin-bottom: 18px;
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--darker-grey-2);
+  background: var(--white);
+  border: 1px solid var(--darker-grey);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--darker-grey-2);
 }
 
 .enroll-confirm-bar {
-    margin-bottom: 20px;
+  margin-bottom: 20px;
 }
 
 .btn-primary {
-    background-color: var(--maroon);
-    color: var(--white);
-    border: none;
-    border-radius: 8px;
-    padding: 10px 20px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
+  background-color: var(--maroon);
+  color: var(--white);
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .btn-primary:hover {
-    background-color: var(--red);
+  background-color: var(--red);
 }
 
 .course-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .btn-enroll,
 .btn-drop {
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-enroll {
-    background-color: var(--maroon);
-    color: var(--white);
-    border: 1.5px solid var(--maroon);
+  background-color: var(--maroon);
+  color: var(--white);
+  border: 1.5px solid var(--maroon);
 }
 
 .btn-enroll:hover {
-    background-color: var(--red);
-    border-color: var(--red);
+  background-color: var(--red);
+  border-color: var(--red);
 }
 
 .btn-drop {
-    background-color: transparent;
-    color: var(--red);
-    border: 1.5px solid var(--red);
+  background-color: transparent;
+  color: var(--red);
+  border: 1.5px solid var(--red);
 }
 
 .btn-drop:hover {
-    background-color: var(--red);
-    color: var(--white);
+  background-color: var(--red);
+  color: var(--white);
 }

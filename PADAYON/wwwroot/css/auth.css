@@ -1,139 +1,180 @@
 .container {
-    display: flex;
-    width: 100%;
-    max-width: 1000vh;
-    min-height: 100vh;
-    background: var(--white);
-    overflow: hidden;
-    border-radius: 6px
+  position: relative;
+  display: flex;
+  justify-content: flex-end; /* Pins the panel to the right edge */
+  align-items: stretch;  /* Stretches panel full top-to-bottom height */
+  width: 100%;
+  min-height: 100vh;
+  padding: 20px;
+  overflow: hidden;
+  background-color: var(--maroon);
 }
 
-.left-panel {
-    display: flex;
-    position: relative;
-    flex: 1.6;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 36px;
-    background-color: var(--maroon);
+.left-slider {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.left-slider .slide {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: rollSlides 15s infinite;
+}
+
+.left-slider .slide:nth-child(1) { animation-delay: 0s; }
+.left-slider .slide:nth-child(2) { animation-delay: 5s; }
+.left-slider .slide:nth-child(3) { animation-delay: 10s; }
+
+.left-overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(93, 32, 18, 0.72), rgba(93, 32, 18, 0.45));
+  z-index: 1;
+}
+
+.left-content {
+  position: relative;
+  z-index: 2;
+  color: var(--white);
+}
+
+@keyframes rollSlides {
+  0%   { opacity: 0; transform: scale(1.04); }
+  8%   { opacity: 1; transform: scale(1.02); }
+  33%  { opacity: 1; transform: scale(1); }
+  42%  { opacity: 0; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
 }
 
 .right-panel {
-    flex: 1;
-    background-color: var(--white);
-    justify-content: center;
-    align-items: center;
-    padding: 40px 60px;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--white);
+  border-radius: 8px;
+  padding: 40px 36px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .tab-buttons {
-    position: absolute; 
-    right: 0;
-    top: 10%;
-    display: flex;
-    flex-direction: column;
-    z-index: 10; 
+  position: static;
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  gap: 4px;
+  margin-bottom: 24px;
+  background: var(--lighter-grey);
+  padding: 4px;
+  border-radius: 8px;
 }
 
 .tab {
-    position: relative;
-    display: block;
-    border: none;
-    background: transparent;
-    color: var(--white);
-    font-weight: 400;
-    font-size: 1.05rem;
-    padding: 16px 36px 16px 32px;
-    cursor: pointer;
-    text-align: left;
-    text-decoration: none;
-    letter-spacing: 0.5px;
+  flex: 1;
+  text-align: center;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--maroon);
+  border-radius: 8px;
+  text-decoration: none;
 }
 
 .tab:hover:not(.active) {
-    color: var(--white);
+  color: var(--white);
+  background: var(--red);
 }
 
 .tab.active {
-    font-weight: 700;
-    background-color: var(--white);
-    color: var(--maroon);
-    border-radius: 30px 0 0 30px;
+  background-color: var(--maroon);
+  color: var(--white);
+  border-radius: 8px;
 }
 
 .form-wrapper {
-    width: 100%;
-    max-width: 360px;
+  width: 100%;
+  max-width: 360px;
 }
 
 .form-wrapper h1 {
-    color: var(--maroon);
-    font-size: 2.2rem;
-    line-height: 1.1;
-    margin-bottom: 8px;
+  color: var(--maroon);
+  font-size: 2.2rem;
+  line-height: 1.1;
+  margin-bottom: 8px;
 }
 
 .subtitle {
-    color: var(--black);
-    font-size: 0.95rem;
-    margin-bottom: 20px;
+  color: var(--black);
+  font-size: 0.95rem;
+  margin-bottom: 20px;
 }
 
 form label {
-    display: block;
-    color: var(--maroon);
-    font-weight: 600;
-    font-size: 0.9rem;
-    margin-bottom: 6px;
+  display: block;
+  color: var(--maroon);
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
 }
 
 form input[type="email"],
 form input[type="password"] {
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: 5px;
-    border: 1.5px solid var(--maroon);
-    margin-bottom: 20px;
-    outline: none;
-    font-size: 0.95rem;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 5px;
+  border: 1.5px solid var(--maroon);
+  margin-bottom: 20px;
+  outline: none;
+  font-size: 0.95rem;
 }
 
 form input[type="email"]:focus,
 form input[type="password"]:focus {
-    border-color: var(--red);
+  border-color: var(--red);
 }
 
 .submit-btn {
-    width: 100%;
-    padding: 10px;
-    border-radius: 5px;
-    border: none;
-    background-color: var(--maroon);
-    color: #fff;
-    font-weight: 700;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
+  width: 100%;
+  padding: 10px;
+  border-radius: 5px;
+  border: none;
+  background-color: var(--maroon);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .submit-btn:hover {
-    background-color: var(--red);
+  background-color: var(--red);
 }
 
 .bottom-text {
-    text-align: center;
-    font-size: 0.85rem;
-    margin-top: 20px;
-    color: #555;
+  text-align: center;
+  font-size: 0.85rem;
+  margin-top: 20px;
+  color: var(--black);
 }
 
 .bottom-text a {
-    color: var(--maroon);
-    font-weight: 700;
-    text-decoration: none;
+  color: var(--maroon);
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .bottom-text a:hover {
-    text-decoration: underline;
-    color: var(--red);
+  text-decoration: underline;
+  color: var(--red);
 }

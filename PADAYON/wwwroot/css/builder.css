@@ -1,157 +1,157 @@
 .builder-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
 .builder-toolbar label {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--white);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--white);
 }
 
 .builder-select {
-    padding: 8px 14px;
-    border-radius: 8px;
-    border: 1.5px solid var(--maroon);
-    background-color: var(--white);
-    color: var(--maroon);
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    outline: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--maroon);
+  background-color: var(--white);
+  color: var(--maroon);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
 }
 
 .dash-card.builder {
-    background-color: var(--maroon);
+  background-color: var(--maroon);
 }
 
 .builder-select:focus {
-    border-color: var(--white);
+  border-color: var(--white);
 }
 
 .builder-select:disabled {
-    background-color: var(--darker-grey);
-    cursor: not-allowed;
-    opacity: 0.85;
+  background-color: var(--darker-grey);
+  cursor: not-allowed;
+  opacity: 0.85;
 }
 
 .dash-card.builder-year-card {
-    margin-bottom: 20px;
-    background-color: var(--maroon);
+  margin-bottom: 20px;
+  background-color: var(--maroon);
 }
 
 .card-title.year {
-    color: var(--white);
-    border-bottom: none;
+  color: var(--white);
+  border-bottom: none;
 }
 
 .semester-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
 }
 
 .semester-col {
-    background-color: var(--white);
-    border: 1px solid var(--grey);
-    border-radius: 8px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  background-color: var(--white);
+  border: 1px solid var(--grey);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .semester-title {
-    font-size: 0.82rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--maroon);
-    padding-bottom: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--maroon);
+  padding-bottom: 6px;
 }
 
 .node-card {
-    background-color: var(--white);
-    border: 1px solid var(--darker-grey);
-    border-radius: 8px;
-    padding: 10px 12px;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 8px;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  background-color: var(--white);
+  border: 1px solid var(--darker-grey);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .node-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--maroon);
+  transform: translateY(-2px);
+  border-color: var(--maroon);
 }
 
 .node-info strong {
-    display: block;
-    font-size: 0.88rem;
-    color: var(--maroon);
-    margin-bottom: 2px;
+  display: block;
+  font-size: 0.88rem;
+  color: var(--maroon);
+  margin-bottom: 2px;
 }
 
 .node-info small {
-    font-size: 0.78rem;
-    color: var(--darker-grey-2);
-    line-height: 1.4;
+  font-size: 0.78rem;
+  color: var(--darker-grey-2);
+  line-height: 1.4;
 }
 
 .course-status.node-status-passed {
-    color: var(--green);
+  color: var(--green);
 }
 
 .course-status.node-status-taking {
-    color: var(--yellow);
+  color: var(--yellow);
 }
 
 .course-status.node-status-blocked {
-    color: var(--red);
+  color: var(--red);
 }
 
 .course-status.node-status-eligible {
-    color: var(--maroon);
+  color: var(--maroon);
 }
 
 .btn-add-node {
-    margin-top: 4px;
-    width: 100%;
-    padding: 7px;
-    border-radius: 6px;
-    border: 1.5px dashed rgba(93, 32, 18, 0.35);
-    background-color: transparent;
-    color: var(--maroon);
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+  margin-top: 4px;
+  width: 100%;
+  padding: 7px;
+  border-radius: 6px;
+  border: 1.5px dashed rgba(93, 32, 18, 0.35);
+  background-color: transparent;
+  color: var(--maroon);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .btn-add-node:hover {
-    background-color: rgba(93, 32, 18, 0.06);
-    border-color: var(--maroon);
+  background-color: rgba(93, 32, 18, 0.06);
+  border-color: var(--maroon);
 }
 
 .btn-builder-danger {
-    padding: 8px 16px;
-    border-radius: 8px;
-    font-size: 0.88rem;
-    font-weight: 700;
-    cursor: pointer;
-    background-color: transparent;
-    color: var(--red);
-    border: 1.5px solid var(--red);
-    margin-right: auto;
-    transition: background-color 0.2s ease, color 0.2s ease;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  background-color: transparent;
+  color: var(--red);
+  border: 1.5px solid var(--red);
+  margin-right: auto;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-builder-danger:hover {
-    background-color: var(--red);
-    color: var(--white);
+  background-color: var(--red);
+  color: var(--white);
 }

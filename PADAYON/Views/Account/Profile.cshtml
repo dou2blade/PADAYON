@@ -146,22 +146,30 @@
             const myTickets = (state.supportTickets || []).filter(t => t.studentEmail === u.email);
             document.getElementById('studentTicketsList').innerHTML = myTickets.length
                 ? myTickets.map(t => {
+                    const statusSlug = (t.status || 'Open').toLowerCase().replace(/\s+/g, '-');
                     const repliesHtml = (t.replies || []).map(rep => `
-                        <div style="margin-top: 6px; padding: 6px; background: #f2f4f7; border-left: 3px solid #2563eb;">
-                            <strong>${rep.author || rep.authorName}:</strong> ${rep.text}<br />
-                            <small>${rep.at || rep.sentAt || ''}</small>
+                        <div class="ticket-reply">
+                            <div class="ticket-reply-header">
+                                <strong>${rep.author || rep.authorName}</strong>
+                                <small>${rep.at || rep.sentAt || ''}</small>
+                            </div>
+                            <p>${rep.text}</p>
                         </div>
                     `).join('');
                     return `
-                        <div style="border: 1px solid #ccc; padding: 8px; margin-bottom: 8px;">
-                            <strong>[${t.status}] ${t.id}: ${t.subject}</strong><br />
-                            <small>${t.category || 'Support'} • ${t.createdAt}</small>
-                            <p style="margin: 6px 0;">${t.message}</p>
+                        <div class="ticket-card">
+                            <div class="ticket-header">
+                                <span class="ticket-id">${t.id}</span>
+                                <span class="ticket-status status-${statusSlug}">${t.status}</span>
+                            </div>
+                            <h4 class="ticket-subject">${t.subject}</h4>
+                            <small class="ticket-meta">${t.category || 'Support'} • ${t.createdAt}</small>
+                            <p class="ticket-message">${t.message}</p>
                             ${repliesHtml}
                         </div>
                     `;
                 }).join('')
-                : '<small>No support tickets submitted yet.</small>';
+                : '<p class="ticket-empty">No support tickets submitted yet.</p>';
         } else {
             document.getElementById('profRoleSubtitle').textContent = 'Registrar / Admin';
             document.getElementById('studentFields').style.display = 'none';

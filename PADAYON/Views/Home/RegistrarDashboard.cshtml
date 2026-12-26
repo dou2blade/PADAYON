@@ -107,8 +107,12 @@
     if (!me) throw new Error('Unauthorized');
 
     function queue(state) {
-        const open = state.supportTickets.filter(t => t.status === 'OPEN');
-        return me.role === 'registrar' ? open.filter(t => t.stage === 'REGISTRAR') : open.filter(t => t.stage === 'CCIS_ADMIN');
+        const open = (state.supportTickets || []).filter(
+            t => (t.status || '').toUpperCase() === 'OPEN'
+        );
+        return me.role === 'registrar'
+            ? open.filter(t => (t.stage || '').toUpperCase() === 'REGISTRAR')
+            : open.filter(t => (t.stage || 'CCIS_ADMIN').toUpperCase() === 'CCIS_ADMIN');
     }
 
     function ticketHtml(t) {

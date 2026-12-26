@@ -382,10 +382,11 @@ const MockApp = {
     },
 
     createTicket({ subject, message }) {
+        
         const state = this.getState();
         const student = this.getActiveUser(state);
         if (!student || student.role !== 'student') return { ok: false, message: 'Students only.' };
-
+        
         state.supportTickets.unshift({
             id: 'TKT-' + Date.now().toString().slice(-5),
             college: 'CCIS',
@@ -394,6 +395,7 @@ const MockApp = {
             studentEmail: student.email,
             studentName: this.formatFullName(student),
             studentNumber: student.studentNumber,
+            category: category || 'Support',
             subject: subject.trim(),
             message: message.trim(),
             createdAt: new Date().toLocaleString(),

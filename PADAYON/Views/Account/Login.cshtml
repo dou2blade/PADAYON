@@ -1,22 +1,30 @@
 @{ Layout = null; }
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8" /><title>Student Login - PADAYON</title></head>
-<link rel="stylesheet" href="~/css/global.css" />
-<link rel="stylesheet" href="~/css/auth.css" />
+<head>
+    <meta charset="utf-8" /><title>Student Login - PADAYON</title>
+    <link rel="stylesheet" href="~/css/global.css" />
+    <link rel="stylesheet" href="~/css/auth.css" />
+    <link rel="preload" as="image" href="/images/120years.jpg" />
+    <link rel="preload" as="image" href="/images/pylon2022.png" />
+    <link rel="preload" as="image" href="/images/wideshot.jpg" />
+</head>
+
 <body>
     <div class="container">
-        <section class="left-panel">
-            <div>
-                <strong>[PADAYON]</strong>
-                <p>Accounts are issued by the institution.</p>
-            </div>
-            <div class="tab-buttons">
-                <a href="#" class="tab active">Student Login</a>
-                <a href="/Account/AdminLogin" class="tab">CCIS Admins</a>
-            </div>
-        </section>
+        <div class="left-slider">
+            <div class="slide" style="background-image: url('/images/120years.jpg')"></div>
+            <div class="slide" style="background-image: url('/images/pylon2022.png')"></div>
+            <div class="slide" style="background-image: url('/images/wideshot.jpg')"></div>
+            <div class="left-overlay"></div>
+        </div>
+
         <section class="right-panel">
+            <div class="tab-buttons">
+                    <a href="#" class="tab active">Student Login</a>
+                    <a href="/Account/AdminLogin" class="tab">CCIS Admins</a>
+            </div>
+
             <div class="form-wrapper">
                 <h1>STUDENT LOGIN</h1>
                 <p class="subtitle">Enter your verified student credentials</p>

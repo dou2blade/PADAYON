@@ -1,173 +1,249 @@
 .profile-notice {
-    margin-bottom: 16px;
-    padding: 12px 16px;
-    border-radius: 8px;
-    color: var(--green);
-    font-weight: 600;
-    font-size: 0.9rem;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
 .profile-notice:empty {
-    display: none;
+  display: none;
 }
 
 .profile-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    align-items: start;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
 }
 
 .profile-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .profile-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .btn-profile-primary,
 .btn-profile-secondary {
-    width: 100%;
-    padding: 10px 16px;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-profile-primary {
-    background-color: var(--maroon);
-    color: var(--white);
-    border: none;
+  background-color: var(--maroon);
+  color: var(--white);
+  border: none;
 }
 
 .btn-profile-primary:hover {
-    background-color: var(--red);
+  background-color: var(--red);
 }
 
 .btn-profile-secondary {
-    background-color: transparent;
-    color: var(--maroon);
-    border: 1.5px solid var(--maroon);
+  background-color: transparent;
+  color: var(--maroon);
+  border: 1.5px solid var(--maroon);
 }
 
 .btn-profile-secondary:hover {
-    background-color: var(--maroon);
-    color: var(--white);
+  background-color: var(--maroon);
+  color: var(--white);
 }
 
-.ticket-item {
-    border: 1px solid var(--maroon);
-    border-left: 4px solid var(--maroon);
-    border-radius: 8px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    background: var(--white);
+#studentTicketsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ticket-card {
+  border: 1px solid var(--grey);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--grey);
 }
 
 .ticket-item:last-child {
-    margin-bottom: 0;
+  margin-bottom: 0;
 }
 
 .ticket-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 
 .ticket-meta {
-    color: var(--darker-grey);
-    font-size: 0.8rem;
+  color: var(--darker-grey);
+  font-size: 0.8rem;
 }
 
 .ticket-message {
-    margin: 8px 0 0 0;
-    font-size: 0.88rem;
-    color: var(--black);
+  margin: 8px 0 0 0;
+  font-size: 0.88rem;
+  color: var(--black);
 }
 
 .ticket-reply {
-    margin-top: 8px;
-    padding: 8px 10px;
-    background: rgba(93, 32, 18, 0.05);
-    border-left: 3px solid var(--maroon);
-    border-radius: 4px;
-    font-size: 0.85rem;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(93, 32, 18, 0.05);
+  border-left: 3px solid var(--maroon);
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.ticket-id {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--darker-grey-2);
+}
+
+.ticket-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--green);
+}
+
+.ticket-status.status-resolved,
+.ticket-status.status-closed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ticket-status.status-in-progress {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.ticket-subject {
+  margin: 0 0 2px 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--maroon);
+}
+
+.ticket-meta {
+  display: block;
+  color: var(--darker-grey-2);
+  font-size: 0.8rem;
+}
+
+.ticket-message {
+  margin: 8px 0 0 0;
+  font-size: 0.88rem;
+  color: var(--black);
+}
+
+.ticket-reply {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(93, 32, 18, 0.05);
+  border-left: 3px solid var(--maroon);
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.ticket-reply-header {
+  display: flex;
+  justify-content: space-between;
+  color: var(--maroon);
+  margin-bottom: 4px;
+}
+
+.ticket-reply p {
+  margin: 0;
+}
+
+.ticket-empty {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--darker-grey);
 }
 
 .profile-dialog {
-    border: none;
-    border-radius: 12px;
-    padding: 24px;
-    width: 100%;
-    max-width: 420px;
+  border: none;
+  border-radius: 12px;
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
 }
 
 .profile-dialog::backdrop {
-    background: rgba(30, 30, 30, 0.45);
+  background: rgba(30, 30, 30, 0.45);
 }
 
 .profile-dialog h3 {
-    color: var(--maroon);
-    margin: 0 0 8px 0;
+  color: var(--maroon);
+  margin: 0 0 8px 0;
 }
 
 .profile-dialog label {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--maroon);
-    margin-bottom: 12px;
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--maroon);
+  margin-bottom: 12px;
 }
 
 .profile-dialog p {
-    color: var(--darker-grey-2);
+  color: var(--darker-grey-2);
 }
 
 .profile-dialog input,
 .profile-dialog select,
 .profile-dialog textarea {
-    width: 100%;
-    margin-top: 4px;
-    padding: 9px 12px;
-    border: 1.5px solid var(--darker-grey);
-    border-radius: 6px;
-    font-size: 0.9rem;
-    font-family: inherit;
-    outline: none;
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--darker-grey);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
 }
 
 .profile-dialog input:focus,
 .profile-dialog select:focus,
 .profile-dialog textarea:focus {
-    border-color: var(--maroon);
+  border-color: var(--maroon);
 }
 
 .profile-dialog input[type="password"],
 .profile-dialog input[type="text"],
 .profile-dialog select,
 .profile-dialog textarea {
-    margin-top: 4px;
-    margin-bottom: 0px;
+  margin-top: 4px;
+  margin-bottom: 0px;
 }
 
 .dialog-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    margin-top: 16px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
 }
 
 @media (max-width: 900px) {
-    .profile-grid {
-        grid-template-columns: 1fr;
-    }
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
 }
