@@ -4,6 +4,8 @@
     <h1>Program Curriculum Builder</h1>
 </div>
 
+<p id="courseApiError" role="alert" hidden></p>
+
 <div class="builder-toolbar">
     <div class="dash-card builder">
         <label>PROGRAM: </label> 
@@ -50,6 +52,36 @@
     if (!me) throw new Error('Unauthorized');
     const isStaff = MockApp.isStaff(me);
     const params = new URLSearchParams(location.search);
+    const courseApiError = document.getElementById('courseApiError');
+
+    async function requestCourseApi(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: { 'Content-Type': 'application/json', ...options.headers }
+        });
+        if (!response.ok) {
+            let message = `Course request failed (${response.status}).`;
+            try {
+                const problem = await response.json();
+                message = problem.detail || problem.title || message;
+            } catch {
+                // Use the status message when the server does not return JSON.
+            }
+            throw new Error(message);
+        }
+        return response.status === 204 ? null : response.json();
+    }
+
+    function showCourseError(message = '') {
+        courseApiError.textContent = message;
+        courseApiError.hidden = !message;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
+    }
 
     if (isStaff) {
         progPicker.value = params.get('program') || 'BSCS';
@@ -89,10 +121,17 @@
         };
     }
 
-    function renderMap() {
-        const state = MockApp.getState();
+    async function renderMap() {
         const prog = progPicker.value;
-        const courses = state.programMaps[prog]?.courses || [];
+        let courses;
+        showCourseError();
+        try {
+            courses = await requestCourseApi(`/api/programs/${encodeURIComponent(prog)}/courses`);
+        } catch (error) {
+            mapCanvas.innerHTML = '';
+            showCourseError(error.message);
+            return;
+        }
         const tagStudent = isStaff ? null : me;
 
         let html = '';
@@ -107,10 +146,10 @@
                         const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
                         return `<div class="node-card" onclick='pickNode(${safeJson})'>
                             <div class="node-info">
-                                <strong>${c.code} - ${c.name}</strong>
-                                <small>${c.type || 'LEC'} • ${Number(c.units || 0)} unit(s) • Prereq: ${c.prereq || 'None'}</small>
+                                <strong>${escapeHtml(c.code)} - ${escapeHtml(c.name)}</strong>
+                                <small>${escapeHtml(c.type || 'LEC')} • ${Number(c.units || 0)} unit(s) • Prereq: ${escapeHtml(c.prerequisite || 'None')}</small>
                             </div>
-                            ${tag ? `<span class="course-status ${tag.cls}" title="${tag.reason}">${tag.status}</span>` : ''}
+                            ${tag ? `<span class="course-status ${tag.cls}" title="${escapeHtml(tag.reason)}">${tag.status}</span>` : ''}
                         </div>`;
                     }).join('')}
                     ${isStaff ? `<button type="button" class="btn-add-node" onclick="newNode(${y},'${sem}')">+ Add Course</button>` : ''}
@@ -126,7 +165,7 @@
         nodeDialogTitle.textContent = isStaff ? 'Edit Course Node' : 'Course Details';
         cId.value = c.id; cYear.value = c.year; syncSems(c.semester);
         cType.value = c.type || 'LEC'; cCode.value = c.code; cName.value = c.name;
-        cUnits.value = c.units ?? 0; cPrereq.value = c.prereq || 'None';
+        cUnits.value = c.units ?? 0; cPrereq.value = c.prerequisite || 'None';
         delBtn.style.display = isStaff ? 'inline-block' : 'none';
         courseNodeDialog.showModal();
     }
@@ -140,24 +179,43 @@
         courseNodeDialog.showModal();
     }
 
-    function saveNode(e) {
+    async function saveNode(e) {
         e.preventDefault();
         if (!isStaff) return;
-        MockApp.upsertProgramCourse(progPicker.value, {
-            id: cId.value || null, year: Number(cYear.value), semester: cSem.value,
+        const course = {
+            year: Number(cYear.value), semester: cSem.value,
             type: cType.value, code: cCode.value.trim().toUpperCase(), name: cName.value.trim(),
-            units: Number(cUnits.value),
-            prereq: cPrereq.value.trim() || 'None'
-        });
+            units: Number(cUnits.value), prerequisite: cPrereq.value.trim() || 'None'
+        };
+        const url = `/api/programs/${encodeURIComponent(progPicker.value)}/courses`;
+        showCourseError();
+        try {
+            await requestCourseApi(cId.value ? `${url}/${cId.value}` : url, {
+                method: cId.value ? 'PUT' : 'POST',
+                body: JSON.stringify(course)
+            });
+        } catch (error) {
+            showCourseError(error.message);
+            return;
+        }
         courseNodeDialog.close();
-        renderMap();
+        await renderMap();
     }
 
-    function delNode() {
+    async function delNode() {
         if (!isStaff) return;
-        MockApp.deleteProgramCourse(progPicker.value, cId.value);
+        showCourseError();
+        try {
+            await requestCourseApi(
+                `/api/programs/${encodeURIComponent(progPicker.value)}/courses/${cId.value}`,
+                { method: 'DELETE' }
+            );
+        } catch (error) {
+            showCourseError(error.message);
+            return;
+        }
         courseNodeDialog.close();
-        renderMap();
+        await renderMap();
     }
 
     renderMap();

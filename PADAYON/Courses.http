@@ -1,0 +1,43 @@
+@baseUrl = http://localhost:5177
+@programCode = BSCS
+@courseId = 99999
+
+### List a program's courses
+GET {{baseUrl}}/api/programs/{{programCode}}/courses
+
+### Get a seeded course
+GET {{baseUrl}}/api/programs/{{programCode}}/courses/1
+
+### Create a course
+POST {{baseUrl}}/api/programs/{{programCode}}/courses
+Content-Type: application/json
+
+{
+  "year": 4,
+  "semester": "1st Semester",
+  "type": "LEC",
+  "code": "TEST 999",
+  "name": "Sample Course",
+  "units": 3,
+  "prerequisite": "None"
+}
+
+### Update a course (replace courseId with the ID returned by Create)
+PUT {{baseUrl}}/api/programs/{{programCode}}/courses/{{courseId}}
+Content-Type: application/json
+
+{
+  "year": 4,
+  "semester": "1st Semester",
+  "type": "LEC",
+  "code": "TEST 999",
+  "name": "Updated Sample Course",
+  "units": 3,
+  "prerequisite": "None"
+}
+
+### Delete a course (replace courseId with the ID returned by Create)
+DELETE {{baseUrl}}/api/programs/{{programCode}}/courses/{{courseId}}
+
+### Missing course returns 404
+GET {{baseUrl}}/api/programs/{{programCode}}/courses/{{courseId}}
