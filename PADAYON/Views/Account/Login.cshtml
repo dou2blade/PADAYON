@@ -1,3 +1,4 @@
+@model PADAYON.Models.LoginViewModel
 @{ Layout = null; }
 <!DOCTYPE html>
 <html lang="en">
@@ -29,10 +30,11 @@
                 <h1>STUDENT LOGIN</h1>
                 <p class="subtitle">Enter your verified student credentials</p>
                 <p class="subtitle" id="student-note">If you can't login, get your credentials from your university administrators</p>
-                <div id="loginError" style="color: red; margin-bottom: 12px;"></div>
-                <form onsubmit="handleLogin(event)">
-                    <input type="email" id="Email" placeholder="Student email" required />
-                    <input type="password" id="Password" placeholder="Password" required />
+                <form asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" style="color: red; margin-bottom: 12px;"></div>
+                    <input asp-for="Email" type="email" placeholder="Student email" required />
+                    <input asp-for="Password" type="password" placeholder="Password" required />
                     <button type="submit" class="submit-btn">SIGN IN</button>
                     <div class="bottom-text">
                         <p>A Registered Admin? <a href="/Account/AdminLogin">← Go to Admin Login</a></p>
@@ -41,13 +43,5 @@
             </div>
         </section>
     </div>
-    <script src="~/js/mock-app.js"></script>
-    <script>
-        function handleLogin(e) {
-            e.preventDefault();
-            const res = MockApp.loginStudent(Email.value, Password.value);
-            if (!res.ok) loginError.textContent = res.message;
-        }
-    </script>
 </body>
 </html>

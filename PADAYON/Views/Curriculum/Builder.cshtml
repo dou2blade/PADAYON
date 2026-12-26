@@ -48,29 +48,9 @@
 
 @section Scripts {
 <script>
-    const me = MockApp.requireRole(null);
-    if (!me) throw new Error('Unauthorized');
-    const isStaff = MockApp.isStaff(me);
+    const isStaff = @(User.IsInRole("Admin") || User.IsInRole("Registrar") ? "true" : "false");
     const params = new URLSearchParams(location.search);
     const courseApiError = document.getElementById('courseApiError');
-
-    async function requestCourseApi(url, options = {}) {
-        const response = await fetch(url, {
-            ...options,
-            headers: { 'Content-Type': 'application/json', ...options.headers }
-        });
-        if (!response.ok) {
-            let message = `Course request failed (${response.status}).`;
-            try {
-                const problem = await response.json();
-                message = problem.detail || problem.title || message;
-            } catch {
-                // Use the status message when the server does not return JSON.
-            }
-            throw new Error(message);
-        }
-        return response.status === 204 ? null : response.json();
-    }
 
     function showCourseError(message = '') {
         courseApiError.textContent = message;
@@ -81,15 +61,6 @@
         return String(value ?? '').replace(/[&<>"']/g, character => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         })[character]);
-    }
-
-    if (isStaff) {
-        progPicker.value = params.get('program') || 'BSCS';
-    } else {
-        progPicker.value = me.program;
-        progPicker.disabled = true;
-        document.querySelectorAll('#courseNodeDialog input, #courseNodeDialog select').forEach(el => el.disabled = true);
-        saveNodeBtn.style.display = 'none';
     }
 
     function termsForYear(y) {
@@ -104,10 +75,9 @@
         if (selected && ts.includes(selected)) cSem.value = selected;
     }
 
-    function getCourseTag(student, course, allCourses) {
-        if (!student) return null;
-        const ev = MockApp.evaluateCourseNode(student, course, allCourses);
-        const status = (ev.status || '').toUpperCase();
+    function getCourseTag(course) {
+        if (isStaff) return null;
+        const status = (course.status || '').toUpperCase();
         const statusClasses = {
             PASSED: 'node-status-passed',
             TAKING: 'node-status-taking',
@@ -116,7 +86,7 @@
         };
         return {
             status,
-            reason: ev.reason || '',
+            reason: course.reason || '',
             cls: statusClasses[status]|| ''
         };
     }
@@ -126,14 +96,14 @@
         let courses;
         showCourseError();
         try {
-            courses = await requestCourseApi(`/api/programs/${encodeURIComponent(prog)}/courses`);
+            courses = isStaff
+                ? await PadayonApi.request(`/api/programs/${encodeURIComponent(prog)}/courses`)
+                : (await PadayonApi.request('/api/portal/subjects')).courses;
         } catch (error) {
             mapCanvas.innerHTML = '';
             showCourseError(error.message);
             return;
         }
-        const tagStudent = isStaff ? null : me;
-
         let html = '';
         for (let y = 1; y <= 4; y++) {
             html += `<div class="dash-card builder-year-card"><h3 class="card-title year">Year ${y}</h3><div class="semester-grid">`;
@@ -142,7 +112,7 @@
                 html += `<div class="semester-col">
                     <div class="semester-title">${sem}</div>
                     ${list.map(c => {
-                        const tag = getCourseTag(tagStudent, c, courses);
+                        const tag = getCourseTag(c);
                         const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
                         return `<div class="node-card" onclick='pickNode(${safeJson})'>
                             <div class="node-info">
@@ -190,7 +160,7 @@
         const url = `/api/programs/${encodeURIComponent(progPicker.value)}/courses`;
         showCourseError();
         try {
-            await requestCourseApi(cId.value ? `${url}/${cId.value}` : url, {
+            await PadayonApi.request(cId.value ? `${url}/${cId.value}` : url, {
                 method: cId.value ? 'PUT' : 'POST',
                 body: JSON.stringify(course)
             });
@@ -206,7 +176,7 @@
         if (!isStaff) return;
         showCourseError();
         try {
-            await requestCourseApi(
+            await PadayonApi.request(
                 `/api/programs/${encodeURIComponent(progPicker.value)}/courses/${cId.value}`,
                 { method: 'DELETE' }
             );
@@ -218,6 +188,25 @@
         await renderMap();
     }
 
-    renderMap();
+    async function initializeBuilder() {
+        if (isStaff) {
+            progPicker.value = params.get('program') || 'BSCS';
+        } else {
+            try {
+                const profile = await PadayonApi.request('/api/portal/me');
+                progPicker.value = profile.programCode;
+                progPicker.disabled = true;
+                document.querySelectorAll('#courseNodeDialog input, #courseNodeDialog select')
+                    .forEach(element => element.disabled = true);
+                saveNodeBtn.style.display = 'none';
+            } catch (error) {
+                showCourseError(error.message);
+                return;
+            }
+        }
+        await renderMap();
+    }
+
+    initializeBuilder();
 </script>
 }

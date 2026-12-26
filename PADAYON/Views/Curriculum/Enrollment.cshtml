@@ -9,69 +9,78 @@
 
 @section Scripts {
 <script>
-    const student = MockApp.requireRole('student');
-    if (!student) throw new Error('Unauthorized');
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
 
-    function renderEnrollment() {
-        const state = MockApp.getState();
-        const u = MockApp.getActiveUser(state);
-        const courses = MockApp.getStudentEffectiveCourses(state, u);
-        const enrolled = new Set((u.enrolledCourseCodes || []).map(c => c.toUpperCase()));
-        const isOpen = Boolean(state.enrollmentOpen);
-        const isLocked = Boolean(u.enrollmentConfirmed);
-        const canInteract = isOpen && !isLocked;
+    async function renderEnrollment() {
+        try {
+            const data = await PadayonApi.request('/api/portal/enrollment');
+            const { semester, schoolYear, enrollmentOpen } = data.term;
+            const isLocked = data.isConfirmed;
+            const canInteract = enrollmentOpen && !isLocked;
 
-        enrollStatusBanner.textContent = !isOpen
-            ? `Enrollment period is currently CLOSED (${state.currentSemester} SY ${state.currentSchoolYear}). View-only mode.`
-            : (isLocked
-                ? `Enrollment is CONFIRMED and LOCKED for ${state.currentSemester} SY ${state.currentSchoolYear}.`
-                : `Enrollment period is OPEN for ${state.currentSemester} SY ${state.currentSchoolYear}.`);
+            enrollStatusBanner.textContent = !enrollmentOpen
+                ? `Enrollment period is currently CLOSED (${semester} SY ${schoolYear}). View-only mode.`
+                : (isLocked
+                    ? `Enrollment is CONFIRMED and LOCKED for ${semester} SY ${schoolYear}.`
+                    : `Enrollment period is OPEN for ${semester} SY ${schoolYear}.`);
 
-        enrollConfirmBar.innerHTML = canInteract
-            ? `<button type="button" onclick="confirmEnrollment()">Confirm & Lock Enrolled Courses</button>`
-            : '';
+            enrollConfirmBar.innerHTML = canInteract
+                ? '<button id="confirmEnrollmentButton" class="btn-profile-primary" type="button">Confirm &amp; Lock Enrolled Courses</button>'
+                : '';
 
-        enrollCoursesList.innerHTML = courses
-            .filter(c => {
-                const code = c.code.toUpperCase();
-                const ev = MockApp.evaluateCourseNode(u, c, courses);
-                return ev.status === 'ELIGIBLE' || enrolled.has(code);
-            })
-            .map(c => {
-                const code = c.code.toUpperCase();
-                const ev = MockApp.evaluateCourseNode(u, c, courses);
-                const isEnrolled = enrolled.has(code);
-
-                let actionHtml = '';
-                if (canInteract && (ev.status === 'ELIGIBLE' || isEnrolled)) {
-                    actionHtml = `<button type="button" onclick="toggleCourse('${code}', ${!isEnrolled})">${isEnrolled ? 'Drop' : 'Enroll'}</button>`;
-                }
-
-                return `
-                    <div class="course-item">
-                        <div>
-                            <strong>${code} - ${c.name}</strong>
-                            <small>Year ${c.year} • ${c.semester} • Prereq: ${c.prereq || 'None'} • ${ev.reason}</small>
-                        </div>
-                        <div class="course-actions">
-                            <span class="course-status">${ev.status}</span>
-                            ${actionHtml}
-                        </div>
+            const courses = data.courses.filter(course =>
+                course.status === 'ELIGIBLE' || course.isEnrolled);
+            enrollCoursesList.innerHTML = courses.map(course => {
+                const action = canInteract
+                    ? `<button type="button" class="${course.isEnrolled ? 'btn-profile-secondary' : 'btn-profile-primary'} enrollment-action-button" data-course="${escapeHtml(course.code)}" data-enroll="${!course.isEnrolled}">${course.isEnrolled ? 'Drop' : 'Enroll'}</button>`
+                    : '';
+                return `<div class="course-item">
+                    <div>
+                        <strong>${escapeHtml(course.code)} - ${escapeHtml(course.name)}</strong>
+                        <small>Year ${course.year} • ${escapeHtml(course.semester)} • Prereq: ${escapeHtml(course.prerequisite || 'None')} • ${escapeHtml(course.reason)}</small>
                     </div>
-                `;
-            }).join('');
+                    <div class="course-actions">
+                        <span class="course-status">${escapeHtml(course.status)}</span>
+                        ${action}
+                    </div>
+                </div>`;
+            }).join('') || '<p>No eligible courses are available.</p>';
+
+            enrollCoursesList.querySelectorAll('button[data-course]').forEach(button => {
+                button.addEventListener('click', () => toggleCourse(
+                    button.dataset.course, button.dataset.enroll === 'true'));
+            });
+            document.getElementById('confirmEnrollmentButton')
+                ?.addEventListener('click', confirmEnrollment);
+        } catch (error) {
+            enrollStatusBanner.textContent = error.message;
+            enrollConfirmBar.replaceChildren();
+            enrollCoursesList.replaceChildren();
+        }
     }
 
-    function toggleCourse(code, enroll) {
-        const res = MockApp.setStudentEnrollment(code, enroll);
-        if (!res.ok) alert(res.message);
-        renderEnrollment();
+    async function toggleCourse(courseCode, enroll) {
+        try {
+            await PadayonApi.request('/api/portal/enrollment', {
+                method: 'PUT',
+                body: JSON.stringify({ courseCode, enroll })
+            });
+            await renderEnrollment();
+        } catch (error) {
+            alert(error.message);
+        }
     }
 
-    function confirmEnrollment() {
+    async function confirmEnrollment() {
         if (!confirm('Once confirmed, you cannot change your enrolled courses. Proceed?')) return;
-        MockApp.confirmStudentEnrollment();
-        renderEnrollment();
+        try {
+            await PadayonApi.request('/api/portal/enrollment/confirm', { method: 'POST' });
+            await renderEnrollment();
+        } catch (error) {
+            alert(error.message);
+        }
     }
 
     renderEnrollment();

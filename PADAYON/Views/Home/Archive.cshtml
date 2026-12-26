@@ -4,14 +4,25 @@
 
 @section Scripts {
 <script>
-    const me = MockApp.requireRole('staff');
-    if (!me) throw new Error('Unauthorized');
-    const resolved = MockApp.getState().supportTickets.filter(t => t.status === 'RESOLVED');
-    archiveBody.innerHTML = resolved.map(t => `
-        <div style="border:1px solid #999; padding:10px; margin-bottom:10px;">
-            <strong>${t.id}</strong> — ${t.studentName} (${t.studentNumber}) | Resolved: ${t.resolvedAt}<br/>
-            <strong>${t.subject}:</strong> ${t.message}
-            ${(t.replies || []).map(r => `<div><small><strong>${r.author}:</strong> ${r.text}</small></div>`).join('')}
-        </div>`).join('') || '<p>No resolved tickets yet.</p>';
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+
+    async function renderArchive() {
+        try {
+            const resolved = await PadayonApi.request('/api/tickets/resolved');
+            archiveBody.innerHTML = resolved.map(ticket => `
+                <div style="border:1px solid #999; padding:10px; margin-bottom:10px;">
+                    <strong>${ticket.id}</strong> — ${escapeHtml(ticket.studentName)} (${escapeHtml(ticket.studentNumber)})
+                    | Resolved: ${new Date(ticket.resolvedAt).toLocaleString()}<br/>
+                    <strong>${escapeHtml(ticket.subject)}:</strong> ${escapeHtml(ticket.message)}
+                    ${ticket.replies.map(reply => `<div><small><strong>${escapeHtml(reply.author)}:</strong> ${escapeHtml(reply.text)}</small></div>`).join('')}
+                </div>`).join('') || '<p>No resolved tickets yet.</p>';
+        } catch (error) {
+            archiveBody.textContent = error.message;
+        }
+    }
+
+    renderArchive();
 </script>
 }

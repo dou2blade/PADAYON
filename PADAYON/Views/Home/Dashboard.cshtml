@@ -65,7 +65,6 @@
 </div>
 
 @section Scripts {
-<script src="~/js/dashboard.js" asp-append-version="true"></script>
 <script>
     (function () {
         const now = new Date();
@@ -109,64 +108,60 @@
         }
     })();
 
-    function initDashboard() {
-        const user = MockApp.requireRole("student");
-        if (!user) return;
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
 
-        const state = MockApp.getState();
-        const programMap = state.programMaps?.[user.program];
-        const courses = typeof MockApp.getStudentEffectiveCourses === "function"
-            ? MockApp.getStudentEffectiveCourses(state, user)
-            : (programMap?.courses || []);
+    async function initDashboard() {
+        try {
+            const data = await PadayonApi.request('/api/portal/dashboard');
+            const user = data.student;
+            const courses = data.courses;
+            const fullName = [user.firstName, user.middleName, user.lastName].filter(Boolean).join(' ');
 
-        document.getElementById("dashFullName").textContent = MockApp.formatFullName(user);
-        document.getElementById("dashProgram").textContent = user.program;
-        document.getElementById("dashProgramFull").textContent = programMap?.fullName
-            || (user.program === "BSIT"
-                ? "Bachelor of Science in Information Technology"
-                : "Bachelor of Science in Computer Science");
-        document.getElementById("dashCampus").textContent = user.campus;
-        document.getElementById("dashStudentNo").textContent = user.studentNumber;
-        document.getElementById("dashYearBlock").textContent = `${user.yearLevel} | Block: ${user.block}`;
-        document.getElementById("dashStartDate").textContent = user.startDate || "N/A";
-        document.getElementById("dashStudentType").textContent = user.isTransferee ? "Transferee" : "Regular";
-        document.getElementById("dashSemester").textContent =
-            `${state.currentSemester || "1st Semester"} (SY ${state.currentSchoolYear || "2025-2026"})`;
-        document.getElementById("dashStatus").textContent = user.academicStatus || "Regular Standing";
-        document.getElementById("dashHonors").textContent = user.honorsStanding || "To Be Evaluated";
+            document.getElementById("dashFullName").textContent = fullName;
+            document.getElementById("dashProgram").textContent = user.programCode;
+            document.getElementById("dashProgramFull").textContent = data.programFullName;
+            document.getElementById("dashCampus").textContent = user.campus;
+            document.getElementById("dashStudentNo").textContent = user.studentNumber || '';
+            document.getElementById("dashYearBlock").textContent = `${user.yearLevel || ''} | Block: ${user.block || ''}`;
+            document.getElementById("dashStartDate").textContent = user.startDate || "N/A";
+            document.getElementById("dashStudentType").textContent = user.isTransferee ? "Transferee" : "Regular";
+            document.getElementById("dashSemester").textContent =
+                `${data.term.semester} (SY ${data.term.schoolYear})`;
+            document.getElementById("dashStatus").textContent = user.academicStatus || "Regular Standing";
+            document.getElementById("dashHonors").textContent = user.honorsStanding || "To Be Evaluated";
 
-        const treeLink = document.getElementById("openTreeLink");
-        if (treeLink) {
-            treeLink.href = `/Curriculum/Builder?program=${encodeURIComponent(user.program)}`;
-        }
+            const treeLink = document.getElementById("openTreeLink");
+            if (treeLink) {
+                treeLink.href = `/Curriculum/Builder?program=${encodeURIComponent(user.programCode)}`;
+            }
 
-        document.getElementById("dashBriefCourses").innerHTML = courses.slice(0, 2)
-            .map(c => `<li>${c.code} - ${c.name}</li>`).join("");
+            document.getElementById("dashBriefCourses").innerHTML = courses.slice(0, 2)
+                .map(course => `<li>${escapeHtml(course.code)} - ${escapeHtml(course.name)}</li>`).join("");
 
-        document.getElementById("dashCurriculumList").innerHTML = courses.map(c => {
-            const evalRes = MockApp.evaluateCourseNode(user, c, courses);
-            const snapshotNote = c.removedFromProgram ? " • Preserved passed course" : "";
-            return `
-                <div class="course-item">
+            document.getElementById("dashCurriculumList").innerHTML = courses.map(course => {
+                const snapshotNote = course.removedFromProgram ? " • Preserved passed course" : "";
+                return `<div class="course-item">
                     <div>
-                        <strong>${c.name}</strong><br />
-                        <small>${c.code} • Units: ${Number(c.units || 0).toFixed(1)} (${c.type || "LEC"}) • Prereq: ${c.prereq || "None"}${snapshotNote}</small><br />
-                        <small><em>${evalRes.reason}</em></small>
+                        <strong>${escapeHtml(course.name)}</strong><br />
+                        <small>${escapeHtml(course.code)} • Units: ${Number(course.units || 0).toFixed(1)} (${escapeHtml(course.type || "LEC")}) • Prereq: ${escapeHtml(course.prerequisite || "None")}${snapshotNote}</small><br />
+                        <small><em>${escapeHtml(course.reason)}</em></small>
                     </div>
-                    <div><strong>[${evalRes.status}]</strong></div>
-                </div>
-            `;
-        }).join("");
+                    <div><strong>[${escapeHtml(course.status)}]</strong></div>
+                </div>`;
+            }).join("");
 
-        const activeAnnouncements = (state.announcements || []).filter(a => typeof a === "string" || !a.archived);
-        document.getElementById("dashAnnouncements").innerHTML = activeAnnouncements
-            .map(a => typeof a === "string"
-                ? `<div class="ann-card">${a}</div>`
-                : `<div class="ann-card">
-                    <strong>${a.title}</strong> <small>(${a.date})</small><br />
-                    ${a.body}
+            document.getElementById("dashAnnouncements").innerHTML = data.announcements
+                .map(announcement => `<div class="ann-card">
+                    <strong>${escapeHtml(announcement.title)}</strong>
+                    <small>(${new Date(announcement.publishedAt).toLocaleDateString()})</small><br />
+                    ${escapeHtml(announcement.body)}
                 </div>`)
-            .join("") || '<small>No announcements.</small>';
+                .join("") || '<small>No announcements.</small>';
+        } catch (error) {
+            document.getElementById("dashFullName").textContent = error.message;
+        }
     }
 
     initDashboard();

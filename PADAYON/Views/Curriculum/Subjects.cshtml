@@ -43,46 +43,53 @@
 
 @section Scripts {
 <script>
-    const student = MockApp.requireRole('student');
-    if (!student) throw new Error('Unauthorized');
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
 
-    const state = MockApp.getState();
-    const u = MockApp.getActiveUser(state);
-    const courses = MockApp.getStudentEffectiveCourses(state, u);
+    async function renderSubjects() {
+        try {
+            const data = await PadayonApi.request('/api/portal/subjects');
+            const student = data.student;
+            const courses = data.courses;
+            const fullName = [student.firstName, student.middleName, student.lastName]
+                .filter(Boolean).join(' ');
+            subjectsSummary.textContent =
+                `${fullName} (${student.studentNumber}) — ${student.programCode}`;
 
-    const passed = new Set((u.passedCourseCodes || []).map(c => c.toUpperCase()));
-    const failed = new Set((u.failedCourseCodes || []).map(c => c.toUpperCase()));
-    const enrolled = new Set((u.enrolledCourseCodes || []).map(c => c.toUpperCase()));
+            const currentRows = courses.filter(course => course.isEnrolled);
+            currentSubjectsBody.innerHTML = currentRows.length
+                ? currentRows.map(course => `<tr>
+                    <td><strong>${escapeHtml(course.code)}</strong></td>
+                    <td>${escapeHtml(course.name)}</td>
+                    <td>${escapeHtml(course.semester)}</td>
+                    <td>${course.units}</td>
+                    <td><span class="course-status status-taking">TAKING</span></td>
+                </tr>`).join('')
+                : '<tr><td colspan="5"><small>No current subjects enrolled.</small></td></tr>';
 
-    subjectsSummary.textContent = `${MockApp.formatFullName(u)} (${u.studentNumber}) — ${u.program}`;
+            const previousRows = courses.filter(course =>
+                course.recordTag === 'PASSED' || course.recordTag === 'FAILED');
+            previousSubjectsBody.innerHTML = previousRows.length
+                ? previousRows.map(course => {
+                    const isPassed = course.recordTag === 'PASSED';
+                    const record = isPassed && student.isTransferee ? 'PASSED (CREDITED)' : course.recordTag;
+                    return `<tr>
+                        <td><strong>${escapeHtml(course.code)}</strong>${course.removedFromProgram ? ' <small>(Snapshot)</small>' : ''}</td>
+                        <td>${escapeHtml(course.name)}</td>
+                        <td>${escapeHtml(course.semester)}</td>
+                        <td>${course.units}</td>
+                        <td><span class="course-status ${isPassed ? 'status-passed' : 'status-failed'}">${record}</span></td>
+                    </tr>`;
+                }).join('')
+                : '<tr><td colspan="5"><small>No previous subject records.</small></td></tr>';
+        } catch (error) {
+            subjectsSummary.textContent = error.message;
+            currentSubjectsBody.replaceChildren();
+            previousSubjectsBody.replaceChildren();
+        }
+    }
 
-    const currentRows = courses.filter(c => enrolled.has(c.code.toUpperCase()));
-    currentSubjectsBody.innerHTML = currentRows.length
-        ? currentRows.map(c => `
-            <tr>
-                <td><strong>${c.code}</strong></td>
-                <td>${c.name}</td>
-                <td>${c.semester}</td>
-                <td>${Number(c.lec || 0) + Number(c.lab || 0)}</td>
-                <td><span class="course-status status-taking">TAKING</span></td>
-            </tr>`).join('')
-        : '<tr><td colspan="6"><small>No current subjects enrolled.</small></td></tr>';
-
-    const prevRows = courses.filter(c => passed.has(c.code.toUpperCase()) || failed.has(c.code.toUpperCase()));
-    previousSubjectsBody.innerHTML = prevRows.length
-        ? prevRows.map(c => {
-            const code = c.code.toUpperCase();
-            const rec = passed.has(code) ? (u.isTransferee ? 'PASSED (CREDITED)' : 'PASSED') : 'FAILED';
-            const statusClass = passed.has(code) ? 'status-passed' : 'status-failed';
-            return `
-                <tr>
-                    <td><strong>${c.code}</strong>${c.removedFromProgram ? ' <small>(Snapshot)</small>' : ''}</td>
-                    <td>${c.name}</td>
-                    <td>${c.semester}</td>
-                    <td>${Number(c.lec || 0) + Number(c.lab || 0)}</td>
-                    <td><span class="course-status ${statusClass}">${rec}</span></td>
-                </tr>`;
-        }).join('')
-        : '<tr><td colspan="6"><small>No previous subject records.</small></td></tr>';
+    renderSubjects();
 </script>
 }

@@ -24,16 +24,37 @@
             <div>
                 <div class="sidebar-brand">
                     <strong>PADAYON</strong>
-                    <small id="roleBadge">[Role]</small>
+                    <small>@(User.IsInRole("Student") ? "STUDENT PORTAL" : "REGISTRAR / ADMIN PORTAL")</small>
                 </div>
                 <hr class="sidebar-divider" />
                 <nav>
-                    <ul id="sidebarNav" class-nav-list class="sidebar-nav-list"></ul>
+                    <ul class="sidebar-nav-list">
+                        @if (User.IsInRole("Student"))
+                        {
+                            <li><a href="/Home/Dashboard" class="app-sidebar-nav">Dashboard</a></li>
+                            <li><a href="/Curriculum/Enrollment" class="app-sidebar-nav">Enrollment</a></li>
+                            <li><a href="/Curriculum/Subjects" class="app-sidebar-nav">Subjects</a></li>
+                            <li><a href="/Curriculum/Builder" class="app-sidebar-nav">My Maps</a></li>
+                            <li><a href="/Account/Profile" class="app-sidebar-nav">My Profile</a></li>
+                            <li><a href="/Home/About" class="app-sidebar-nav">About Us</a></li>
+                        }
+                        else
+                        {
+                            <li><a href="/Home/RegistrarDashboard" class="app-sidebar-nav">Dashboard</a></li>
+                            <li><a href="/Home/StudentRecord" class="app-sidebar-nav">Student Search &amp; Editor</a></li>
+                            <li><a href="/Curriculum/Builder" class="app-sidebar-nav">Course Map Builder</a></li>
+                            <li><a href="/Account/Profile" class="app-sidebar-nav">My Profile</a></li>
+                            <li><a href="/Home/About" class="app-sidebar-nav">About Us</a></li>
+                        }
+                    </ul>
                 </nav>
             </div>
 
             <div class="sidebar-footer">
-                <button type="button" class="sidebar-logout-btn" onclick="MockApp.logout()">LOGOUT</button>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="sidebar-logout-btn">LOGOUT</button>
+                </form>
             </div>
         </aside>
 
@@ -74,46 +95,12 @@
         </div>
     </div>
 
-    <script src="~/js/mock-app.js"></script>
+    <script src="~/js/padayon-api.js" asp-append-version="true"></script>
     <script>
         function toggleSidebar() {
             const sb = document.getElementById('sidebar');
             sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
         }
-
-        (function initNavByRole() {
-            const user = MockApp.getActiveUser();
-            if (!user) {
-                window.location.href = '/Account/Login';
-                return;
-            }
-
-            const isStudent = user.role === 'student';
-            document.getElementById('roleBadge').textContent = isStudent ? 'STUDENT PORTAL' : 'REGISTRAR / ADMIN PORTAL';
-
-            const links = isStudent
-                ? [
-                    { href: '/Home/Dashboard', label: 'Dashboard' },
-                    { href: '/Curriculum/Enrollment', label: 'Enrollment' },
-                    { href: '/Curriculum/Subjects', label: 'Subjects' },
-                    { href: '/Curriculum/Builder', label: 'My Maps' },
-                    { href: '/Account/Profile', label: 'My Profile' },
-                    { href: '/Home/About', label: 'About Us' }
-                ]
-                : [
-                    { href: '/Home/RegistrarDashboard', label: 'Dashboard' },
-                    { href: '/Home/StudentRecord', label: 'Student Search & Editor' },
-                    { href: '/Curriculum/Builder', label: 'Course Map Builder' },
-                    { href: '/Account/Profile', label: 'My Profile' },
-                    { href: '/Home/About', label: 'About Us' }
-                ];
-
-            const navEl = document.getElementById('sidebarNav');
-            navEl.innerHTML = links.map(l => {
-                const active = window.location.pathname.toLowerCase().includes(l.href.toLowerCase());
-                return `<li><a href="${l.href}" class="app-sidebar-nav${active ? ' active' : ''}">${l.label}</a></li>`;
-            }).join('');
-        })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

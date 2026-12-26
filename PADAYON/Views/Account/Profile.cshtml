@@ -99,11 +99,11 @@
 </dialog>
 
 <dialog id="resetPasswordDialog" class="profile-dialog">
-    <form onsubmit="event.preventDefault(); alert('Password updated for current session.'); document.getElementById('resetPasswordDialog').close();">
+    <form onsubmit="changePassword(event)">
         <h3>Reset Password</h3>
         <p><small>Input your old password that you wish to change, then write your new password below.</small></p>
-        <label>Current Password:<input type="password" required /></label>
-        <label>New Password:<input type="password" required /></label><br></br>
+        <label>Current Password:<input id="currentPassword" type="password" required /></label>
+        <label>New Password:<input id="newPassword" type="password" minlength="8" required /></label><br></br>
         <div class="dialog-actions">
             <button type="submit" class="btn-profile-secondary">Update Password</button>
             <button type="button" class="btn-profile-primary" onclick="document.getElementById('resetPasswordDialog').close()">Cancel</button>
@@ -113,113 +113,149 @@
 
 @section Scripts {
 <script>
-    const currentUser = MockApp.requireRole(null);
-    if (!currentUser) throw new Error('Unauthorized');
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+    let profile = null;
 
-    function renderProfile() {
-        const state = MockApp.getState();
-        const u = MockApp.getActiveUser(state);
-        if (!u) return;
+    async function renderProfile() {
+        try {
+            profile = await PadayonApi.request('/api/portal/me');
+            const fullName = [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ');
+            document.getElementById('Name').textContent = fullName;
+            document.getElementById('Email').textContent = profile.email;
+            document.getElementById('Campus').textContent = profile.campus;
 
-        document.getElementById('Name').textContent = MockApp.formatFullName(u);
-        document.getElementById('Email').textContent = u.email;
-        document.getElementById('Campus').textContent = u.campus;
+            if (profile.role === 'Student') {
+                document.getElementById('profRoleSubtitle').textContent = `${profile.programCode} — Student`;
+                document.getElementById('studentFields').style.display = 'block';
+                document.getElementById('adminFields').style.display = 'none';
+                document.getElementById('pathwayCard').style.display = 'block';
+                document.getElementById('studentTicketBtn').style.display = 'block';
+                document.getElementById('adminEditBtn').style.display = 'none';
+                document.getElementById('myTicketsCard').style.display = 'block';
 
-        if (u.role === 'student') {
-            document.getElementById('profRoleSubtitle').textContent = `${u.program} — Student`;
-            document.getElementById('studentFields').style.display = 'block';
-            document.getElementById('adminFields').style.display = 'none';
-            document.getElementById('pathwayCard').style.display = 'block';
-            document.getElementById('studentTicketBtn').style.display = 'block';
-            document.getElementById('adminEditBtn').style.display = 'none';
-            document.getElementById('myTicketsCard').style.display = 'block';
-
-            document.getElementById('College').textContent = u.college || 'N/A';
-            document.getElementById('StudentNo').textContent = u.studentNumber || 'N/A';
-            document.getElementById('Program').textContent = u.program || 'N/A';
-            document.getElementById('YearLevel').textContent = u.yearLevel || 'N/A';
-            document.getElementById('AcademicStatus').textContent = u.academicStatus || (u.isTransferee ? 'Transferee' : 'Regular Standing');
-            document.getElementById('CurrentTermText').textContent = `${state.currentSemester || '1st Semester'} (SY ${state.currentSchoolYear || '2025-2026'})`;
-            document.getElementById('StudentType').textContent = u.isTransferee ? 'Transferee' : 'Regular';
-            document.getElementById('HonorsStanding').textContent = u.honorsStanding || 'To Be Evaluated';
-
-            const myTickets = (state.supportTickets || []).filter(t => t.studentEmail === u.email);
-            document.getElementById('studentTicketsList').innerHTML = myTickets.length
-                ? myTickets.map(t => {
-                    const statusSlug = (t.status || 'Open').toLowerCase().replace(/\s+/g, '-');
-                    const repliesHtml = (t.replies || []).map(rep => `
-                        <div class="ticket-reply">
-                            <div class="ticket-reply-header">
-                                <strong>${rep.author || rep.authorName}</strong>
-                                <small>${rep.at || rep.sentAt || ''}</small>
-                            </div>
-                            <p>${rep.text}</p>
-                        </div>
-                    `).join('');
-                    return `
-                        <div class="ticket-card">
+                document.getElementById('College').textContent = profile.college || 'N/A';
+                document.getElementById('StudentNo').textContent = profile.studentNumber || 'N/A';
+                document.getElementById('Program').textContent = profile.programCode || 'N/A';
+                document.getElementById('YearLevel').textContent = profile.yearLevel || 'N/A';
+                document.getElementById('AcademicStatus').textContent =
+                    profile.academicStatus || (profile.isTransferee ? 'Transferee' : 'Regular Standing');
+                const [term, tickets] = await Promise.all([
+                    PadayonApi.request('/api/portal/term'),
+                    PadayonApi.request('/api/tickets/mine')
+                ]);
+                document.getElementById('CurrentTermText').textContent =
+                    `${term.semester} (SY ${term.schoolYear})`;
+                document.getElementById('StudentType').textContent = profile.isTransferee ? 'Transferee' : 'Regular';
+                document.getElementById('HonorsStanding').textContent = profile.honorsStanding || 'To Be Evaluated';
+                document.getElementById('studentTicketsList').innerHTML = tickets.length
+                    ? tickets.map(ticket => {
+                        const statusSlug = ticket.status.toLowerCase().replace(/\s+/g, '-');
+                        const repliesHtml = ticket.replies.map(reply => `
+                            <div class="ticket-reply">
+                                <div class="ticket-reply-header">
+                                    <strong>${escapeHtml(reply.author)}</strong>
+                                    <small>${new Date(reply.sentAt).toLocaleString()}</small>
+                                </div>
+                                <p>${escapeHtml(reply.text)}</p>
+                            </div>`).join('');
+                        return `<div class="ticket-card">
                             <div class="ticket-header">
-                                <span class="ticket-id">${t.id}</span>
-                                <span class="ticket-status status-${statusSlug}">${t.status}</span>
+                                <span class="ticket-id">${ticket.id}</span>
+                                <span class="ticket-status status-${statusSlug}">${escapeHtml(ticket.status)}</span>
                             </div>
-                            <h4 class="ticket-subject">${t.subject}</h4>
-                            <small class="ticket-meta">${t.category || 'Support'} • ${t.createdAt}</small>
-                            <p class="ticket-message">${t.message}</p>
+                            <h4 class="ticket-subject">${escapeHtml(ticket.subject)}</h4>
+                            <small class="ticket-meta">${escapeHtml(ticket.category)} • ${new Date(ticket.createdAt).toLocaleString()}</small>
+                            <p class="ticket-message">${escapeHtml(ticket.message)}</p>
                             ${repliesHtml}
-                        </div>
-                    `;
-                }).join('')
-                : '<p class="ticket-empty">No support tickets submitted yet.</p>';
-        } else {
-            document.getElementById('profRoleSubtitle').textContent = 'Registrar / Admin';
-            document.getElementById('studentFields').style.display = 'none';
-            document.getElementById('adminFields').style.display = 'block';
-            document.getElementById('pathwayCard').style.display = 'none';
-            document.getElementById('studentTicketBtn').style.display = 'none';
-            document.getElementById('adminEditBtn').style.display = 'block';
-            document.getElementById('myTicketsCard').style.display = 'none';
-
-            document.getElementById('profEmployeeId').textContent = u.employeeId || 'N/A';
-            document.getElementById('profDepartment').textContent = u.department || 'N/A';
+                        </div>`;
+                    }).join('')
+                    : '<p class="ticket-empty">No support tickets submitted yet.</p>';
+            } else {
+                document.getElementById('profRoleSubtitle').textContent = profile.role;
+                document.getElementById('studentFields').style.display = 'none';
+                document.getElementById('adminFields').style.display = 'block';
+                document.getElementById('pathwayCard').style.display = 'none';
+                document.getElementById('studentTicketBtn').style.display = 'none';
+                document.getElementById('adminEditBtn').style.display = 'block';
+                document.getElementById('myTicketsCard').style.display = 'none';
+                document.getElementById('profEmployeeId').textContent = profile.employeeId || 'N/A';
+                document.getElementById('profDepartment').textContent = profile.department || 'N/A';
+            }
+        } catch (error) {
+            document.getElementById('profileNotice').textContent = error.message;
         }
     }
 
-    function submitTicket(e) {
+    async function submitTicket(e) {
         e.preventDefault();
-        const res = MockApp.createTicket({
-            category: document.getElementById('tktCategory').value,
-            subject: document.getElementById('tktSubject').value,
-            message: document.getElementById('tktMessage').value
-        });
-        document.getElementById('profileNotice').textContent = res.message || 'Ticket sent.';
-        document.getElementById('tktSubject').value = '';
-        document.getElementById('tktMessage').value = '';
-        document.getElementById('supportTicketDialog').close();
-        renderProfile();
+        try {
+            await PadayonApi.request('/api/tickets', {
+                method: 'POST',
+                body: JSON.stringify({
+                    category: document.getElementById('tktCategory').value,
+                    subject: document.getElementById('tktSubject').value,
+                    message: document.getElementById('tktMessage').value
+                })
+            });
+            document.getElementById('profileNotice').textContent = 'Ticket sent.';
+            document.getElementById('tktSubject').value = '';
+            document.getElementById('tktMessage').value = '';
+            document.getElementById('supportTicketDialog').close();
+            await renderProfile();
+        } catch (error) {
+            document.getElementById('profileNotice').textContent = error.message;
+        }
     }
 
     function openAdminEditModal() {
-        const u = MockApp.getActiveUser();
-        if (!u) return;
-        document.getElementById('editFirstName').value = u.firstName || '';
-        document.getElementById('editMiddleName').value = u.middleName || '';
-        document.getElementById('editLastName').value = u.lastName || '';
-        document.getElementById('editCampus').value = u.campus || '';
-        document.getElementById('editDepartment').value = u.department || '';
+        if (!profile) return;
+        document.getElementById('editFirstName').value = profile.firstName || '';
+        document.getElementById('editMiddleName').value = profile.middleName || '';
+        document.getElementById('editLastName').value = profile.lastName || '';
+        document.getElementById('editCampus').value = profile.campus || '';
+        document.getElementById('editDepartment').value = profile.department || '';
         document.getElementById('adminUpdateDialog').showModal();
     }
 
-    function saveAdminInfo(e) {
+    async function saveAdminInfo(e) {
         e.preventDefault();
-        MockApp.updateAdminProfile({
-            firstName: document.getElementById('editFirstName').value,
-            middleName: document.getElementById('editMiddleName').value,
-            lastName: document.getElementById('editLastName').value,
-            campus: document.getElementById('editCampus').value,
-            department: document.getElementById('editDepartment').value
-        });
-        document.getElementById('adminUpdateDialog').close();
-        renderProfile();
+        try {
+            await PadayonApi.request('/api/portal/staff-profile', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    firstName: document.getElementById('editFirstName').value,
+                    middleName: document.getElementById('editMiddleName').value,
+                    lastName: document.getElementById('editLastName').value,
+                    campus: document.getElementById('editCampus').value,
+                    department: document.getElementById('editDepartment').value
+                })
+            });
+            document.getElementById('adminUpdateDialog').close();
+            await renderProfile();
+        } catch (error) {
+            document.getElementById('profileNotice').textContent = error.message;
+        }
+    }
+
+    async function changePassword(e) {
+        e.preventDefault();
+        try {
+            await PadayonApi.request('/api/portal/password', {
+                method: 'POST',
+                body: JSON.stringify({
+                    currentPassword: document.getElementById('currentPassword').value,
+                    newPassword: document.getElementById('newPassword').value
+                })
+            });
+            document.getElementById('profileNotice').textContent = 'Password updated.';
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('resetPasswordDialog').close();
+        } catch (error) {
+            document.getElementById('profileNotice').textContent = error.message;
+        }
     }
 
     renderProfile();

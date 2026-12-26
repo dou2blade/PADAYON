@@ -12,68 +12,175 @@
     </form>
 </div>
 
-<div id="panel" style="display:none;">
-    <h2 id="stuTitle"></h2>
-    <form onsubmit="saveInfo(event)" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:800px; margin-bottom:16px;">
-        <input id="fName" required /><input id="mName" /><input id="lName" required />
-        <select id="progSel"><option>BSCS</option><option>BSIT</option></select>
-        <input id="yrInput" /><input id="statInput" />
-        <button type="submit">Save Info</button>
-    </form>
-    <table border="1" style="width:100%; border-collapse:collapse;">
-        <thead><tr><th>Code</th><th>Course</th><th>Tag</th><th>Enrolled</th><th>Actions</th></tr></thead>
-        <tbody id="coursesBody"></tbody>
-    </table>
+<div id="searchResults" class="dash-card registrar search-results" hidden></div>
+<div id="panel" class="student-record-panel" hidden>
+    <section class="dash-card registrar student-editor-card">
+        <h2 id="stuTitle" class="card-title"></h2>
+        <form onsubmit="saveInfo(event)" class="student-edit-grid">
+            <div class="field-group">
+                <label for="fName">First name</label>
+                <input id="fName" required />
+            </div>
+            <div class="field-group">
+                <label for="mName">Middle name</label>
+                <input id="mName" />
+            </div>
+            <div class="field-group">
+                <label for="lName">Last name</label>
+                <input id="lName" required />
+            </div>
+            <div class="field-group">
+                <label for="progSel">Program</label>
+                <select id="progSel"><option>BSCS</option><option>BSIT</option></select>
+            </div>
+            <div class="field-group">
+                <label for="yrInput">Year level</label>
+                <input id="yrInput" />
+            </div>
+            <div class="field-group">
+                <label for="statInput">Academic status</label>
+                <input id="statInput" />
+            </div>
+            <div class="student-edit-actions">
+                <button type="submit" class="btn-profile-primary staff">Save Info</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="dash-card registrar student-courses-card">
+        <h3 class="card-title">Course Records</h3>
+        <div class="table-scroll">
+            <table class="record-table student-course-table">
+                <thead>
+                    <tr><th>Code</th><th>Course</th><th>Tag</th><th>Enrolled</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="coursesBody"></tbody>
+            </table>
+        </div>
+    </section>
 </div>
 
 @section Scripts {
 <script>
-    const me = MockApp.requireRole('staff');
-    if (!me) throw new Error('Unauthorized');
-    let email = null;
+    let studentId = null;
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
 
-    function findStudent(e) {
+    async function findStudent(e) {
         e.preventDefault();
-        const q = qInput.value.trim().toLowerCase();
-        const stu = MockApp.getState().accounts.find(a => a.role === 'student' && (a.studentNumber.toLowerCase() === q || MockApp.formatFullName(a).toLowerCase().includes(q)));
-        if (!stu) { alert('Student not found.'); return; }
-        email = stu.email;
-        renderStu();
+        searchResults.hidden = false;
+        searchResults.replaceChildren();
+        panel.hidden = true;
+        try {
+            const students = await PadayonApi.request(
+                `/api/portal/students?query=${encodeURIComponent(qInput.value.trim())}`);
+            if (!students.length) {
+                searchResults.innerHTML = '<p class="search-results-empty">No students matched that search.</p>';
+                return;
+            }
+            searchResults.innerHTML = `<h2 class="card-title">Search Results</h2>
+                <div class="table-scroll">
+                    <table class="record-table">
+                        <thead><tr><th>Student</th><th>Student Number</th><th>Program</th><th>Action</th></tr></thead>
+                        <tbody>${students.map(student => {
+                            const name = [student.firstName, student.middleName, student.lastName]
+                                .filter(Boolean).join(' ');
+                            return `<tr>
+                                <td>${escapeHtml(name)}</td>
+                                <td>${escapeHtml(student.studentNumber)}</td>
+                                <td>${escapeHtml(student.programCode)}</td>
+                                <td><button type="button" class="btn-profile-secondary record-select-button"
+                                    data-student-id="${escapeHtml(student.id)}">View Record</button></td>
+                            </tr>`;
+                        }).join('')}</tbody>
+                    </table>
+                </div>`;
+            searchResults.querySelectorAll('[data-student-id]').forEach(button =>
+                button.addEventListener('click', () => loadStudent(button.dataset.studentId)));
+            if (students.length === 1) await loadStudent(students[0].id);
+        } catch (error) {
+            searchResults.textContent = error.message;
+        }
     }
 
-    function renderStu() {
-        const state = MockApp.getState();
-        const stu = state.accounts.find(a => a.email === email);
-        if (!stu) return;
-        panel.style.display = 'block';
-        stuTitle.textContent = `${MockApp.formatFullName(stu)} (${stu.studentNumber})`;
-        fName.value = stu.firstName; mName.value = stu.middleName || ''; lName.value = stu.lastName;
-        progSel.value = stu.program; yrInput.value = stu.yearLevel; statInput.value = stu.academicStatus || '';
+    async function loadStudent(id) {
+        studentId = id;
+        try {
+            const data = await PadayonApi.request(`/api/portal/students/${encodeURIComponent(id)}`);
+            const student = data.student;
+            const fullName = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ');
+            panel.hidden = false;
+            stuTitle.textContent = `${fullName} (${student.studentNumber})`;
+            fName.value = student.firstName;
+            mName.value = student.middleName || '';
+            lName.value = student.lastName;
+            progSel.value = student.programCode;
+            yrInput.value = student.yearLevel || '';
+            statInput.value = student.academicStatus || '';
 
-        const courses = MockApp.getStudentEffectiveCourses(state, stu);
-        const passed = new Set(stu.passedCourseCodes || []), failed = new Set(stu.failedCourseCodes || []), enrolled = new Set(stu.enrolledCourseCodes || []);
-        const canOverride = !state.enrollmentOpen;
-
-        coursesBody.innerHTML = courses.map(c => {
-            const code = c.code.toUpperCase();
-            const tag = passed.has(code) ? 'PASSED' : failed.has(code) ? 'FAILED' : 'NONE';
-            return `<tr>
-                <td>${code} ${c.removedFromProgram ? '<small>(Snapshot)</small>' : ''}</td>
-                <td>${c.name}</td><td>${tag}</td><td>${enrolled.has(code) ? 'YES' : 'NO'}</td>
+            coursesBody.innerHTML = data.courses.map(course => `<tr>
+                <td>${escapeHtml(course.code)} ${course.removedFromProgram ? '<small>(Snapshot)</small>' : ''}</td>
+                <td>${escapeHtml(course.name)}</td>
+                <td>${escapeHtml(course.recordTag)}</td>
+                <td>${course.isEnrolled ? 'YES' : 'NO'}</td>
                 <td>
-                    <button onclick="MockApp.setStudentCourseTag('${stu.email}','${code}','passed');renderStu();">Passed</button>
-                    <button onclick="MockApp.setStudentCourseTag('${stu.email}','${code}','failed');renderStu();">Failed</button>
-                    <button ${canOverride ? '' : 'disabled'} onclick="MockApp.staffEnrollStudent('${stu.email}','${code}',true);renderStu();">Enroll</button>
-                    <button ${canOverride ? '' : 'disabled'} onclick="MockApp.staffEnrollStudent('${stu.email}','${code}',false);renderStu();">Unenroll</button>
+                    <button type="button" class="btn-profile-secondary record-action-button" data-tag="PASSED" data-course="${escapeHtml(course.code)}">Passed</button>
+                    <button type="button" class="btn-profile-secondary record-action-button" data-tag="FAILED" data-course="${escapeHtml(course.code)}">Failed</button>
+                    <button type="button" class="btn-profile-primary staff record-action-button" data-enroll="true" data-course="${escapeHtml(course.code)}" ${data.enrollmentOpen ? 'disabled' : ''}>Enroll</button>
+                    <button type="button" class="btn-profile-secondary record-action-button" data-enroll="false" data-course="${escapeHtml(course.code)}" ${data.enrollmentOpen ? 'disabled' : ''}>Unenroll</button>
                 </td>
-            </tr>`;
-        }).join('');
+            </tr>`).join('');
+            coursesBody.querySelectorAll('[data-tag]').forEach(button =>
+                button.addEventListener('click', () => updateCourseTag(button.dataset.course, button.dataset.tag)));
+            coursesBody.querySelectorAll('[data-enroll]').forEach(button =>
+                button.addEventListener('click', () => updateCourseEnrollment(
+                    button.dataset.course, button.dataset.enroll === 'true')));
+        } catch (error) {
+            alert(error.message);
+        }
     }
 
-    function saveInfo(e) {
+    async function updateCourseTag(code, status) {
+        try {
+            await PadayonApi.request(
+                `/api/portal/students/${encodeURIComponent(studentId)}/courses/${encodeURIComponent(code)}/tag`,
+                { method: 'PUT', body: JSON.stringify({ status }) });
+            await loadStudent(studentId);
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    async function updateCourseEnrollment(code, enroll) {
+        try {
+            await PadayonApi.request(
+                `/api/portal/students/${encodeURIComponent(studentId)}/courses/${encodeURIComponent(code)}/enrollment`,
+                { method: 'PUT', body: JSON.stringify({ enroll }) });
+            await loadStudent(studentId);
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    async function saveInfo(e) {
         e.preventDefault();
-        MockApp.updateStudentRecord(email, { firstName: fName.value, middleName: mName.value, lastName: lName.value, program: progSel.value, yearLevel: yrInput.value, academicStatus: statInput.value });
-        renderStu();
+        try {
+            await PadayonApi.request(`/api/portal/students/${encodeURIComponent(studentId)}`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    firstName: fName.value,
+                    middleName: mName.value,
+                    lastName: lName.value,
+                    programCode: progSel.value,
+                    yearLevel: yrInput.value,
+                    academicStatus: statInput.value
+                })
+            });
+            await loadStudent(studentId);
+        } catch (error) {
+            alert(error.message);
+        }
     }
 </script>
 }

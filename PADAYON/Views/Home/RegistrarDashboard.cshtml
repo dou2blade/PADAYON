@@ -103,83 +103,144 @@
 
 @section Scripts {
 <script>
-    const me = MockApp.requireRole('staff');
-    if (!me) throw new Error('Unauthorized');
+    const isRegistrar = @(User.IsInRole("Registrar") ? "true" : "false");
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+    let activeAnnouncements = [];
+    let archivedAnnouncements = [];
 
-    function queue(state) {
-        const open = (state.supportTickets || []).filter(
-            t => (t.status || '').toUpperCase() === 'OPEN'
-        );
-        return me.role === 'registrar'
-            ? open.filter(t => (t.stage || '').toUpperCase() === 'REGISTRAR')
-            : open.filter(t => (t.stage || 'CCIS_ADMIN').toUpperCase() === 'CCIS_ADMIN');
-    }
-
-    function ticketHtml(t) {
-        const esc = me.role === 'admin' ? `<button type="button" onclick="escalate('${t.id}')">Send to Registrar</button>` : '';
+    function ticketHtml(ticket) {
+        const escalateButton = !isRegistrar
+            ? `<button type="button" data-ticket-action="escalate" data-id="${ticket.id}">Send to Registrar</button>`
+            : '';
+        const replies = ticket.replies.map(reply =>
+            `<p><small><strong>${escapeHtml(reply.author)}:</strong> ${escapeHtml(reply.text)}</small></p>`).join('');
         return `<div class="ticket-card">
             <div class="ticket-card-header">
-                <strong>${t.id} — ${t.studentName} (${t.studentNumber})</strong>
+                <strong>${ticket.id} — ${escapeHtml(ticket.studentName)} (${escapeHtml(ticket.studentNumber)})</strong>
             </div>
-            <p><strong>${t.subject}:</strong> ${t.message}</p>
+            <p><strong>${escapeHtml(ticket.subject)}:</strong> ${escapeHtml(ticket.message)}</p>
+            ${replies}
             <div class="ticket-reply-row">
-                <input id="r-${t.id}" placeholder="Reply..." />
-                <button type="button" class="btn-profile-secondary" onclick="replyTkt('${t.id}')">Reply</button>
-                ${esc}
-                <button type="button" class="btn-profile-primary" onclick="resolveTkt('${t.id}')">Resolve</button>
+                <input data-reply-input="${ticket.id}" placeholder="Reply..." />
+                <button type="button" class="btn-profile-secondary" data-ticket-action="reply" data-id="${ticket.id}">Reply</button>
+                ${escalateButton}
+                <button type="button" class="btn-profile-primary" data-ticket-action="resolve" data-id="${ticket.id}">Resolve</button>
             </div>
         </div>`;
     }
 
-    function render() {
-        const state = MockApp.getState();
-        staffBanner.textContent = `${MockApp.formatFullName(me)} (${me.role.toUpperCase()})`;
-        if (me.role === 'registrar') {
-            registrarOnlyBox.style.display = 'block';
-            regSem.value = state.currentSemester;
-            regSy.value = state.currentSchoolYear;
-            enrollLabel.textContent = state.enrollmentOpen ? 'OPEN' : 'CLOSED';
+    function bindTicketActions(container) {
+        container.querySelectorAll('[data-ticket-action]').forEach(button =>
+            button.addEventListener('click', () => handleTicketAction(button, container)));
+    }
+
+    async function handleTicketAction(button, container) {
+        const id = button.dataset.id;
+        const input = container.querySelector(`[data-reply-input="${id}"]`);
+        const text = input?.value.trim() || '';
+        const action = button.dataset.ticketAction;
+        if (action !== 'resolve' && action !== 'escalate' && !text) return;
+        try {
+            const options = action === 'resolve'
+                ? { method: 'POST' }
+                : {
+                    method: 'POST',
+                    body: JSON.stringify({ text: text || 'Requires registrar action.' })
+                };
+            await PadayonApi.request(`/api/tickets/${id}/${action === 'reply' ? 'replies' : action}`, options);
+            await render();
+            if (!allTicketsDialog.open) return;
+            await openTicketsModal();
+        } catch (error) {
+            alert(error.message);
         }
-        const q = queue(state);
-        topTickets.innerHTML = q.slice(0, 3).map(ticketHtml).join('') || '<small>No active tickets.</small>';
-
-        annList.innerHTML = state.announcements.filter(a => !a.archived).map(a => `
-            <div class="ticket-card">
-                <div class="ticket-card-header">
-                    <strong>${a.title}</strong>
-                    <small>${a.date}</small>
-                </div>
-                <p>${a.body}</p>
-                <div class="ticket-reply-row">
-                    <button type="button" class="btn-profile-secondary staff" onclick="editAnn('${a.id}')">Edit</button>
-                    <button type="button" class="btn-profile-secondary staff" onclick="MockApp.toggleArchiveAnnouncement('${a.id}');render();">Archive</button>
-                </div>
-            </div>`).join('') || '<small>No announcements.</small>';
     }
 
-    function saveTerm(e) { e.preventDefault(); MockApp.setAcademicTerm(regSem.value, regSy.value); render(); }
-    function setEnroll(v) { MockApp.setEnrollmentOpen(v); render(); }
-    function replyTkt(id) { const v = document.getElementById('r-' + id).value; if (v) { MockApp.replyTicket(id, v); render(); } }
-    function escalate(id) { const v = document.getElementById('r-' + id).value; MockApp.escalateTicketToRegistrar(id, v); render(); }
-    function resolveTkt(id) { MockApp.resolveTicket(id); render(); }
+    async function render() {
+        try {
+            const [profile, term, tickets, announcements] = await Promise.all([
+                PadayonApi.request('/api/portal/me'),
+                PadayonApi.request('/api/portal/term'),
+                PadayonApi.request('/api/tickets/queue'),
+                PadayonApi.request('/api/announcements')
+            ]);
+            const fullName = [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ');
+            staffBanner.textContent = `${fullName} (${profile.role.toUpperCase()})`;
+            if (!isRegistrar) {
+                regSem.value = term.semester;
+                regSy.value = term.schoolYear;
+                enrollLabel.textContent = term.enrollmentOpen ? 'OPEN' : 'CLOSED';
+            }
+            topTickets.innerHTML = tickets.slice(0, 3).map(ticketHtml).join('') || '<small>No active tickets.</small>';
+            bindTicketActions(topTickets);
 
-    function openTicketsModal() {
-        allTicketsBody.innerHTML = queue(MockApp.getState()).map(ticketHtml).join('') || '<p>None.</p>';
-        allTicketsDialog.showModal();
+            activeAnnouncements = announcements;
+            annList.innerHTML = activeAnnouncements.map(announcement => `
+                <div class="ticket-card">
+                    <div class="ticket-card-header">
+                        <strong>${escapeHtml(announcement.title)}</strong>
+                        <small>${new Date(announcement.publishedAt).toLocaleDateString()}</small>
+                    </div>
+                    <p>${escapeHtml(announcement.body)}</p>
+                    <div class="ticket-reply-row">
+                        <button type="button" class="btn-profile-secondary staff" data-ann-edit="${announcement.id}">Edit</button>
+                        <button type="button" class="btn-profile-secondary staff" data-ann-archive="${announcement.id}">Archive</button>
+                    </div>
+                </div>`).join('') || '<small>No announcements.</small>';
+            annList.querySelectorAll('[data-ann-edit]').forEach(button =>
+                button.addEventListener('click', () => editAnn(Number(button.dataset.annEdit))));
+            annList.querySelectorAll('[data-ann-archive]').forEach(button =>
+                button.addEventListener('click', () => setAnnouncementArchived(Number(button.dataset.annArchive), true)));
+        } catch (error) {
+            staffBanner.textContent = error.message;
+        }
     }
 
-    function openTicketArchiveModal() {
-        const resolved = MockApp.getState().supportTickets.filter(t => t.status === 'RESOLVED');
-        ticketArchiveBody.innerHTML = resolved.map(t => `
-            <div class="ticket-card">
-                <div class="ticket-card-header">
-                    <strong>${t.id} — ${t.studentName} (${t.studentNumber})</strong>
-                    <small>Resolved: ${t.resolvedAt}</small>
-                </div>
-                <p><strong>${t.subject}:</strong> ${t.message}</p>
-                ${(t.replies || []).map(r => `<div><small><strong>${r.author}:</strong> ${r.text}</small></div>`).join('')}
-            </div>`).join('') || '<p>No resolved tickets yet.</p>';
-        ticketArchiveDialog.showModal();
+    async function saveTerm(e) {
+        e.preventDefault();
+        try {
+            await PadayonApi.request('/api/portal/term', {
+                method: 'PUT',
+                body: JSON.stringify({ semester: regSem.value, schoolYear: regSy.value })
+            });
+            await render();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function setEnroll(isOpen) {
+        try {
+            await PadayonApi.request('/api/portal/term/enrollment', {
+                method: 'PUT', body: JSON.stringify({ isOpen })
+            });
+            await render();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function openTicketsModal() {
+        try {
+            const tickets = await PadayonApi.request('/api/tickets/queue');
+            allTicketsBody.innerHTML = tickets.map(ticketHtml).join('') || '<p>None.</p>';
+            bindTicketActions(allTicketsBody);
+            if (!allTicketsDialog.open) allTicketsDialog.showModal();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function openTicketArchiveModal() {
+        try {
+            const resolved = await PadayonApi.request('/api/tickets/resolved');
+            ticketArchiveBody.innerHTML = resolved.map(ticket => `
+                <div class="ticket-card">
+                    <div class="ticket-card-header">
+                        <strong>${ticket.id} — ${escapeHtml(ticket.studentName)} (${escapeHtml(ticket.studentNumber)})</strong>
+                        <small>Resolved: ${new Date(ticket.resolvedAt).toLocaleString()}</small>
+                    </div>
+                    <p><strong>${escapeHtml(ticket.subject)}:</strong> ${escapeHtml(ticket.message)}</p>
+                    ${ticket.replies.map(reply => `<div><small><strong>${escapeHtml(reply.author)}:</strong> ${escapeHtml(reply.text)}</small></div>`).join('')}
+                </div>`).join('') || '<p>No resolved tickets yet.</p>';
+            ticketArchiveDialog.showModal();
+        } catch (error) { alert(error.message); }
     }
 
     function openAnnFormModal() {
@@ -189,38 +250,57 @@
     }
 
     function editAnn(id) {
-        const a = MockApp.getState().announcements.find(x => x.id === id);
-        if (!a) return;
+        const announcement = activeAnnouncements.find(item => item.id === id);
+        if (!announcement) return;
         annModalTitle.textContent = 'Edit Announcement';
-        annId.value = a.id; annTitle.value = a.title; annBody.value = a.body;
+        annId.value = announcement.id;
+        annTitle.value = announcement.title;
+        annBody.value = announcement.body;
         annFormDialog.showModal();
     }
 
-    function saveAnn(e) {
+    async function saveAnn(e) {
         e.preventDefault();
-        MockApp.upsertAnnouncement({
-            id: annId.value || null,
-            title: annTitle.value,
-            body: annBody.value,
-            date: new Date().toISOString().slice(0, 10)
-        });
-        annFormDialog.close();
-        render();
+        try {
+            const id = annId.value;
+            await PadayonApi.request(id ? `/api/announcements/${id}` : '/api/announcements', {
+                method: id ? 'PUT' : 'POST',
+                body: JSON.stringify({ title: annTitle.value, body: annBody.value })
+            });
+            annFormDialog.close();
+            await render();
+        } catch (error) { alert(error.message); }
     }
 
-    function openAnnArchive() {
-        annArchiveBody.innerHTML = MockApp.getState().announcements.filter(a => a.archived).map(a => `
-            <div class="ticket-card">
-                <div class="ticket-card-header">
-                    <strong>${a.title}</strong>
-                    <small>${a.date}</small>
-                </div>
-                <p>${a.body}</p>
-                <div class="ticket-reply-row" style="justify-content: flex-end;">
-                    <button type="button" class="btn-profile-secondary" onclick="MockApp.toggleArchiveAnnouncement('${a.id}');openAnnArchive();render();">Restore</button>
-                </div>
-            </div>`).join('') || '<p>Empty.</p>';
-        annArchiveDialog.showModal();
+    async function setAnnouncementArchived(id, archived) {
+        try {
+            await PadayonApi.request(`/api/announcements/${id}/archive`, {
+                method: 'PATCH', body: JSON.stringify({ archived })
+            });
+            await render();
+            if (annArchiveDialog.open) await openAnnArchive();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function openAnnArchive() {
+        try {
+            archivedAnnouncements = await PadayonApi.request('/api/announcements?archived=true');
+            annArchiveBody.innerHTML = archivedAnnouncements.map(announcement => `
+                <div class="ticket-card">
+                    <div class="ticket-card-header">
+                        <strong>${escapeHtml(announcement.title)}</strong>
+                        <small>${new Date(announcement.publishedAt).toLocaleDateString()}</small>
+                    </div>
+                    <p>${escapeHtml(announcement.body)}</p>
+                    <div class="ticket-reply-row" style="justify-content: flex-end;">
+                        <button type="button" class="btn-profile-secondary" data-ann-restore="${announcement.id}">Restore</button>
+                    </div>
+                </div>`).join('') || '<p>Empty.</p>';
+            annArchiveBody.querySelectorAll('[data-ann-restore]').forEach(button =>
+                button.addEventListener('click', () =>
+                    setAnnouncementArchived(Number(button.dataset.annRestore), false)));
+            if (!annArchiveDialog.open) annArchiveDialog.showModal();
+        } catch (error) { alert(error.message); }
     }
 
     (function () {
