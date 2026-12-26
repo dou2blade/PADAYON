@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PADAYON.Models;
 using PADAYON.Services;
@@ -5,6 +6,7 @@ using PADAYON.Services;
 namespace PADAYON.Controllers.Api;
 
 [ApiController]
+[Authorize]
 [Route("api/programs/{programCode}/courses")]
 public class CoursesController(ICourseService courseService) : ControllerBase
 {
@@ -27,6 +29,8 @@ public class CoursesController(ICourseService courseService) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin,Registrar")]
+    [ValidateAntiForgeryToken]
     [EndpointSummary("Add a course to a program")]
     [ProducesResponseType(typeof(CourseResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -38,6 +42,8 @@ public class CoursesController(ICourseService courseService) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin,Registrar")]
+    [ValidateAntiForgeryToken]
     [EndpointSummary("Update a course")]
     [ProducesResponseType(typeof(CourseResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -50,6 +56,8 @@ public class CoursesController(ICourseService courseService) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin,Registrar")]
+    [ValidateAntiForgeryToken]
     [EndpointSummary("Delete a course")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
