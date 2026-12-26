@@ -1,0 +1,44 @@
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Staff Login - PADAYON</title></head>
+<link rel="stylesheet" href="~/css/global.css" />
+<link rel="stylesheet" href="~/css/auth.css" />
+<body>
+    <div class="container">
+        <section class="left-panel">
+            <div><strong>[PADAYON STAFF]</strong></div>
+            <div class="tab-buttons">
+                <a href="/Account/Login" class="tab">Student Login</a>
+                <a href="#" class="tab active">CCIS Admins</a>
+            </div>
+        </section>
+        <section class="right-panel">
+            <div class="form-wrapper">
+                <h1>REGISTRAR & CCIS ADMIN LOGIN</h1>
+                <p class="subtitle">Enter verified admin/registrar credentials</p>
+                <div id="loginError" style="color: red; margin-bottom: 12px;">
+                    @ViewBag.Error
+                </div>
+                <form asp-controller="Account" asp-action="AdminLogin" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="email" id="Email" name="email" placeholder="Staff email" required />
+                    <input type="password" id="Password" name="password" placeholder="Password" required />
+                    <button type="submit" class="submit-btn">SIGN IN</button>
+                    <div class="bottom-text">
+                        <p>A Registered Student? <a href="/Account/Login">← Go to Student Login</a></p>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+    <script src="~/js/mock-app.js"></script>
+    <script>
+        function handleLogin(e) {
+            e.preventDefault();
+            const res = MockApp.loginAdmin(Email.value, Password.value);
+            if (!res.ok) loginError.textContent = res.message;
+        }
+    </script>
+</body>
+</html>

@@ -4,47 +4,107 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - PADAYON</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/PADAYON.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/about.css" />
+    <link rel="stylesheet" href="~/css/builder.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/css/global.css" />
+    <link rel="stylesheet" href="~/css/auth.css" />
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link rel="stylesheet" href="~/css/enrollment.css" />
+    <link rel="stylesheet" href="~/css/subjects.css" />
+    <link rel="stylesheet" href="~/css/profile.css" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">PADAYON</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+    <div class="app-shell">
+        <aside id="sidebar" class="app-sidebar">
+            <div>
+                <div class="sidebar-brand">
+                    <strong>PADAYON</strong>
+                    <small id="roleBadge">[Role]</small>
                 </div>
+                <hr class="sidebar-divider" />
+                <nav>
+                    <ul id="sidebarNav" class-nav-list class="sidebar-nav-list"></ul>
+                </nav>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+
+            <div class="sidebar-footer">
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="sidebar-logout-btn">LOGOUT</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="app-content-wrap">
+            <header class="app-topbar">
+                <a href="/Account/Profile">Profile</a>
+                <button type="button" onclick="toggleSidebar()">Menu</button>
+                <span><strong>[PADAYON LOGO]</strong></span>
+            </header>
+
+            <main class="app-main">
+                @RenderBody()
+            </main>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - PADAYON - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/mock-app.js"></script>
+    <script>
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        (function initNavByRole() {
+            const isAuthenticated = @(User.Identity?.IsAuthenticated == true ? "true" : "false");
+
+            if (!isAuthenticated) {
+                window.location.href = '/Account/Login';
+                return;
+            }
+
+            const identityEmail = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.Identity?.Name));
+
+            const state = MockApp.getState();
+
+            const matchingAccount = state.accounts.find(
+                account => account.email.toLowerCase() === identityEmail.toLowerCase()
+            );
+
+            if (matchingAccount) {
+                state.currentUserEmail = matchingAccount.email;
+                MockApp.saveState(state);
+            }
+
+            const isStudent = @User.IsInRole("Student").ToString().ToLower();
+
+            document.getElementById('roleBadge').textContent =
+                isStudent ? 'STUDENT PORTAL' : 'REGISTRAR / ADMIN PORTAL';
+
+            const links = isStudent
+                ? [
+                    { href: '/Home/Dashboard', label: 'Dashboard' },
+                    { href: '/Curriculum/Enrollment', label: 'Enrollment' },
+                    { href: '/Curriculum/Subjects', label: 'Subjects' },
+                    { href: '/Curriculum/Builder', label: 'My Maps' },
+                    { href: '/Account/Profile', label: 'My Profile' },
+                    { href: '/Home/About', label: 'About Us' }
+                ]
+                : [
+                    { href: '/Home/RegistrarDashboard', label: 'Dashboard' },
+                    { href: '/Home/StudentRecord', label: 'Student Search & Editor' },
+                    { href: '/Curriculum/Builder', label: 'Course Map Builder' },
+                    { href: '/Account/Profile', label: 'My Profile' },
+                    { href: '/Home/About', label: 'About Us' }
+                ];
+
+            const navEl = document.getElementById('sidebarNav');
+            navEl.innerHTML = links.map(l => {
+                const active = window.location.pathname.toLowerCase().includes(l.href.toLowerCase());
+                return `<li><a href="${l.href}" class="app-sidebar-nav${active ? ' active' : ''}">${l.label}</a></li>`;
+            }).join('');
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

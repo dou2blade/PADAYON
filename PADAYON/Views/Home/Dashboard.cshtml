@@ -1,0 +1,171 @@
+@{ ViewData["Title"] = "Dashboard"; }
+
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+
+<div class="dashboard-layout">
+    <div class="dashboard-main">
+        <div class="dash-header">
+            <h1>WELCOME BACK <span id="dashFullName" style="color: var(--red)"></span><span style="color: var(--red)">!</span></h1>
+            <h2 id="dashProgram">BSCS</h2>
+            <p id="dashProgramFull">Bachelor of Science in Computer Science</p>
+        </div>
+        
+        <!-- Summary Cards -->
+        <div class="summary-grid">
+            <div class="dash-card">
+                <h3 class="card-title">Student Info</h3>
+                <div class="info-row"><span class="info-label">Inst:</span><span id="dashCampus"></span></div>
+                <div class="info-row"><span class="info-label">No:</span><span id="dashStudentNo"></span></div>
+                <div class="info-row"><span class="info-label">Yr:</span><span id="dashYearBlock"></span></div>
+                <div class="info-row"><span class="info-label">Start:</span><span id="dashStartDate"></span></div>
+                <div class="info-row"><span class="info-label">Type:</span><strong id="dashStudentType"></strong></div>
+            </div>
+
+            <div class="dash-card">
+                <h3 class="card-title">Courses</h3>
+                <p><span id="dashSemester"></span></p>
+                <ul id="dashBriefCourses"></ul>
+            </div>
+
+            <div class="standing-stack">
+                <div class="dash-card">
+                    <h3 class="card-title">Standing</h3>
+                    <p id="dashStatus"></p>
+                </div>
+                <div class="dash-card">
+                    <h3 class="card-title">Candidate for</h3>
+                    <strong id="dashHonors"></strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Curriculum & Tree Link -->
+        <div class="section-header">
+            <h2>Curriculum</h2>
+            <a id="openTreeLink" class="section-link" href="/Curriculum/Builder"><strong>Open Full Curriculum Map →</strong></a>
+        </div>
+        <div id="dashCurriculumList" class="curriculum-list"></div>
+    </div>
+
+    <!-- Right Widgets -->
+    <aside class="dashboard-sidebar">
+        <div class="dash-card">
+            <h3 class="card-title">School Calendar</h3>
+            <div class="mini-calendar">
+                <div class="cal-header" id="cal-month-year"></div>
+                <div class="cal-grid" id="cal-days"></div>
+            </div>
+        </div>
+
+        <div class="dash-card">
+            <h3 class="card-title">Announcements</h3>
+            <ul id="dashAnnouncements"></ul>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+<script src="~/js/dashboard.js" asp-append-version="true"></script>
+<script>
+    (function () {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const today = now.getDate();
+
+        const monthNames = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        ];
+        const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+        const headerEl = document.getElementById("cal-month-year");
+        const grid = document.getElementById("cal-days");
+
+        if (headerEl && grid) {
+            headerEl.textContent = `${monthNames[month]} ${year}`;
+            grid.innerHTML = "";
+
+            weekdays.forEach(day => {
+                const el = document.createElement("div");
+                el.className = "cal-weekday";
+                el.textContent = day;
+                grid.appendChild(el);
+            });
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                grid.appendChild(document.createElement("div"));
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const el = document.createElement("div");
+                el.className = "cal-day" + (day === today ? " cal-today" : "");
+                el.textContent = day;
+                grid.appendChild(el);
+            }
+        }
+    })();
+
+    function initDashboard() {
+        const user = MockApp.requireRole("student");
+        if (!user) return;
+
+        const state = MockApp.getState();
+        const programMap = state.programMaps?.[user.program];
+        const courses = typeof MockApp.getStudentEffectiveCourses === "function"
+            ? MockApp.getStudentEffectiveCourses(state, user)
+            : (programMap?.courses || []);
+
+        document.getElementById("dashFullName").textContent = MockApp.formatFullName(user);
+        document.getElementById("dashProgram").textContent = user.program;
+        document.getElementById("dashProgramFull").textContent = programMap?.fullName
+            || (user.program === "BSIT"
+                ? "Bachelor of Science in Information Technology"
+                : "Bachelor of Science in Computer Science");
+        document.getElementById("dashCampus").textContent = user.campus;
+        document.getElementById("dashStudentNo").textContent = user.studentNumber;
+        document.getElementById("dashYearBlock").textContent = `${user.yearLevel} | Block: ${user.block}`;
+        document.getElementById("dashStartDate").textContent = user.startDate || "N/A";
+        document.getElementById("dashStudentType").textContent = user.isTransferee ? "Transferee" : "Regular";
+        document.getElementById("dashSemester").textContent =
+            `${state.currentSemester || "1st Semester"} (SY ${state.currentSchoolYear || "2025-2026"})`;
+        document.getElementById("dashStatus").textContent = user.academicStatus || "Regular Standing";
+        document.getElementById("dashHonors").textContent = user.honorsStanding || "To Be Evaluated";
+
+        const treeLink = document.getElementById("openTreeLink");
+        if (treeLink) {
+            treeLink.href = `/Curriculum/Builder?program=${encodeURIComponent(user.program)}`;
+        }
+
+        document.getElementById("dashBriefCourses").innerHTML = courses.slice(0, 2)
+            .map(c => `<li>${c.code} - ${c.name}</li>`).join("");
+
+        document.getElementById("dashCurriculumList").innerHTML = courses.map(c => {
+            const evalRes = MockApp.evaluateCourseNode(user, c, courses);
+            const snapshotNote = c.removedFromProgram ? " • Preserved passed course" : "";
+            return `
+                <div class="course-item">
+                    <div>
+                        <strong>${c.name}</strong><br />
+                        <small>${c.code} • Units: ${Number(c.units || 0).toFixed(1)} (${c.type || "LEC"}) • Prereq: ${c.prereq || "None"}${snapshotNote}</small><br />
+                        <small><em>${evalRes.reason}</em></small>
+                    </div>
+                    <div><strong>[${evalRes.status}]</strong></div>
+                </div>
+            `;
+        }).join("");
+
+        const activeAnnouncements = (state.announcements || []).filter(a => typeof a === "string" || !a.archived);
+        document.getElementById("dashAnnouncements").innerHTML = activeAnnouncements
+            .map(a => typeof a === "string"
+                ? `<li>${a}</li>`
+                : `<li><span id="ann-title">${a.title}</span> <span id="ann-date"><small>(${a.date})</small></span><br />${a.body}</li>`)
+            .join("");
+    }
+
+    initDashboard();
+</script>
+}

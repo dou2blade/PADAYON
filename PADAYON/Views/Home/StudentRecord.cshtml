@@ -1,0 +1,73 @@
+@{ ViewData["Title"] = "Student Record Editor"; }
+
+<h1>Student Search & Record Editor</h1>
+<form onsubmit="findStudent(event)" style="margin-bottom:14px;">
+    <input id="qInput" placeholder="Student No. (e.g. 2024-00481-MN-0)" required />
+    <button type="submit">Search</button>
+</form>
+
+<div id="panel" style="display:none;">
+    <h2 id="stuTitle"></h2>
+    <form onsubmit="saveInfo(event)" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:800px; margin-bottom:16px;">
+        <input id="fName" required /><input id="mName" /><input id="lName" required />
+        <select id="progSel"><option>BSCS</option><option>BSIT</option></select>
+        <input id="yrInput" /><input id="statInput" />
+        <button type="submit">Save Info</button>
+    </form>
+    <table border="1" style="width:100%; border-collapse:collapse;">
+        <thead><tr><th>Code</th><th>Course</th><th>Tag</th><th>Enrolled</th><th>Actions</th></tr></thead>
+        <tbody id="coursesBody"></tbody>
+    </table>
+</div>
+
+@section Scripts {
+<script>
+    const me = MockApp.requireRole('staff');
+    if (!me) throw new Error('Unauthorized');
+    let email = null;
+
+    function findStudent(e) {
+        e.preventDefault();
+        const q = qInput.value.trim().toLowerCase();
+        const stu = MockApp.getState().accounts.find(a => a.role === 'student' && (a.studentNumber.toLowerCase() === q || MockApp.formatFullName(a).toLowerCase().includes(q)));
+        if (!stu) { alert('Student not found.'); return; }
+        email = stu.email;
+        renderStu();
+    }
+
+    function renderStu() {
+        const state = MockApp.getState();
+        const stu = state.accounts.find(a => a.email === email);
+        if (!stu) return;
+        panel.style.display = 'block';
+        stuTitle.textContent = `${MockApp.formatFullName(stu)} (${stu.studentNumber})`;
+        fName.value = stu.firstName; mName.value = stu.middleName || ''; lName.value = stu.lastName;
+        progSel.value = stu.program; yrInput.value = stu.yearLevel; statInput.value = stu.academicStatus || '';
+
+        const courses = MockApp.getStudentEffectiveCourses(state, stu);
+        const passed = new Set(stu.passedCourseCodes || []), failed = new Set(stu.failedCourseCodes || []), enrolled = new Set(stu.enrolledCourseCodes || []);
+        const canOverride = !state.enrollmentOpen;
+
+        coursesBody.innerHTML = courses.map(c => {
+            const code = c.code.toUpperCase();
+            const tag = passed.has(code) ? 'PASSED' : failed.has(code) ? 'FAILED' : 'NONE';
+            return `<tr>
+                <td>${code} ${c.removedFromProgram ? '<small>(Snapshot)</small>' : ''}</td>
+                <td>${c.name}</td><td>${tag}</td><td>${enrolled.has(code) ? 'YES' : 'NO'}</td>
+                <td>
+                    <button onclick="MockApp.setStudentCourseTag('${stu.email}','${code}','passed');renderStu();">Passed</button>
+                    <button onclick="MockApp.setStudentCourseTag('${stu.email}','${code}','failed');renderStu();">Failed</button>
+                    <button ${canOverride ? '' : 'disabled'} onclick="MockApp.staffEnrollStudent('${stu.email}','${code}',true);renderStu();">Enroll</button>
+                    <button ${canOverride ? '' : 'disabled'} onclick="MockApp.staffEnrollStudent('${stu.email}','${code}',false);renderStu();">Unenroll</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function saveInfo(e) {
+        e.preventDefault();
+        MockApp.updateStudentRecord(email, { firstName: fName.value, middleName: mName.value, lastName: lName.value, program: progSel.value, yearLevel: yrInput.value, academicStatus: statInput.value });
+        renderStu();
+    }
+</script>
+}

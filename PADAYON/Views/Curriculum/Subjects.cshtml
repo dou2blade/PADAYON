@@ -1,0 +1,88 @@
+@{ ViewData["Title"] = "My Subjects"; }
+
+<div class="dash-header">
+    <h1>SUBJECT RECORDS</h1>
+    <p id="subjectsSummary"></p>
+</div>
+
+<div class="dash-card subjects-card">
+    <h3 class="card-title">Current Subjects (Taking)</h3>
+    <div class="table-layout">
+        <table class="subjects-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Subject Name</th>
+                    <th>Term</th>
+                    <th>Units</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="currentSubjectsBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="dash-card subjects-card">
+    <h3 class="card-title">Previously Taken Subjects</h3>
+    <div class="table-layout">
+        <table class="subjects-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Subject Name</th>
+                    <th>Term</th>
+                    <th>Units</th>
+                    <th>Record</th>
+                </tr>
+            </thead>
+            <tbody id="previousSubjectsBody"></tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const student = MockApp.requireRole('student');
+    if (!student) throw new Error('Unauthorized');
+
+    const state = MockApp.getState();
+    const u = MockApp.getActiveUser(state);
+    const courses = MockApp.getStudentEffectiveCourses(state, u);
+
+    const passed = new Set((u.passedCourseCodes || []).map(c => c.toUpperCase()));
+    const failed = new Set((u.failedCourseCodes || []).map(c => c.toUpperCase()));
+    const enrolled = new Set((u.enrolledCourseCodes || []).map(c => c.toUpperCase()));
+
+    subjectsSummary.textContent = `${MockApp.formatFullName(u)} (${u.studentNumber}) — ${u.program}`;
+
+    const currentRows = courses.filter(c => enrolled.has(c.code.toUpperCase()));
+    currentSubjectsBody.innerHTML = currentRows.length
+        ? currentRows.map(c => `
+            <tr>
+                <td><strong>${c.code}</strong></td>
+                <td>${c.name}</td>
+                <td>${c.semester}</td>
+                <td>${Number(c.lec || 0) + Number(c.lab || 0)}</td>
+                <td><span class="course-status status-taking">TAKING</span></td>
+            </tr>`).join('')
+        : '<tr><td colspan="6"><small>No current subjects enrolled.</small></td></tr>';
+
+    const prevRows = courses.filter(c => passed.has(c.code.toUpperCase()) || failed.has(c.code.toUpperCase()));
+    previousSubjectsBody.innerHTML = prevRows.length
+        ? prevRows.map(c => {
+            const code = c.code.toUpperCase();
+            const rec = passed.has(code) ? (u.isTransferee ? 'PASSED (CREDITED)' : 'PASSED') : 'FAILED';
+            const statusClass = passed.has(code) ? 'status-passed' : 'status-failed';
+            return `
+                <tr>
+                    <td><strong>${c.code}</strong>${c.removedFromProgram ? ' <small>(Snapshot)</small>' : ''}</td>
+                    <td>${c.name}</td>
+                    <td>${c.semester}</td>
+                    <td>${Number(c.lec || 0) + Number(c.lab || 0)}</td>
+                    <td><span class="course-status ${statusClass}">${rec}</span></td>
+                </tr>`;
+        }).join('')
+        : '<tr><td colspan="6"><small>No previous subject records.</small></td></tr>';
+</script>
+}

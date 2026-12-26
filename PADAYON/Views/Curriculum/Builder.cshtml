@@ -1,0 +1,163 @@
+@{ ViewData["Title"] = "My Maps"; }
+
+<div class="dash-header">
+    <h1>Program Curriculum Builder</h1>
+</div>
+
+<div class="builder-toolbar">
+    <label for="progPicker">Program: </label>    
+    <select id="progPicker" onchange="renderMap()">
+        <option>BSCS</option>
+        <option>BSIT</option>
+    </select>
+</div>
+
+<div id="mapCanvas"></div>
+
+<dialog id="courseNodeDialog" class="profile-dialog">
+    <form onsubmit="saveNode(event)">
+        <h3 id="nodeDialogTitle">Course Node</h3>
+        <input type="hidden" id="cId" />
+        <label for="cYear">Year:<select id="cYear" onchange="syncSems()">
+            <option value="1">Year 1</option>
+            <option value="2">Year 2</option>
+            <option value="3">Year 3</option>
+            <option value="4">Year 4</option>
+        </select></label>
+
+        <label for="cSem">Semester:<select id="cSem"></select></label>
+        <label for="cUnits">Units:<input id="cUnits" type="number" min="0" max="5"/></label>
+        <label for="cCode">Code:<input id="cCode" placeholder="Code" required /></label>
+        <label for="cName">Name:<input id="cName" placeholder="Name" required /></label>
+        <label for="cType">Type:<select id="cType">
+            <option>LAB</option>
+            <option>LEC</option>
+        </select></label>
+        <label for="cPrereq">Prerequisite:<input id="cPrereq" placeholder="Prereq or None" /></label>
+        <div id="nodeFormActions" class="dialog-actions">
+            <button type="submit" id="saveNodeBtn" class="btn-builder-danger">Save Course</button>
+            <button type="button" id="delBtn" class="btn-profile-secondary" onclick="delNode()">Delete</button>
+            <button type="button" class="btn-profile-primary" onclick="courseNodeDialog.close()">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+<script>
+    const me = MockApp.requireRole(null);
+    if (!me) throw new Error('Unauthorized');
+    const isStaff = MockApp.isStaff(me);
+    const params = new URLSearchParams(location.search);
+
+    if (isStaff) {
+        progPicker.value = params.get('program') || 'BSCS';
+    } else {
+        progPicker.value = me.program;
+        progPicker.disabled = true;
+        document.querySelectorAll('#courseNodeDialog input, #courseNodeDialog select').forEach(el => el.disabled = true);
+        saveNodeBtn.style.display = 'none';
+    }
+
+    function termsForYear(y) {
+        const t = ['1st Semester', '2nd Semester'];
+        if (Number(y) === 3) t.push('Summer Term');
+        return t;
+    }
+
+    function syncSems(selected = null) {
+        const ts = termsForYear(cYear.value);
+        cSem.innerHTML = ts.map(x => `<option>${x}</option>`).join('');
+        if (selected && ts.includes(selected)) cSem.value = selected;
+    }
+
+    function getCourseTag(student, course, allCourses) {
+        if (!student) return null;
+        const ev = MockApp.evaluateCourseNode(student, course, allCourses);
+        const status = (ev.status || '').toUpperCase();
+        const statusClasses = {
+            PASSED: 'node-status-passed',
+            TAKING: 'node-status-taking',
+            BLOCKED: 'node-status-blocked',
+            ELIGIBLE: 'node-status-eligible'
+        };
+        return {
+            status,
+            reason: ev.reason || '',
+            cls: statusClasses[status]|| ''
+        };
+    }
+
+    function renderMap() {
+        const state = MockApp.getState();
+        const prog = progPicker.value;
+        const courses = state.programMaps[prog]?.courses || [];
+        const tagStudent = isStaff ? null : me;
+
+        let html = '';
+        for (let y = 1; y <= 4; y++) {
+            html += `<div class="dash-card builder-year-card"><h3 class="card-title year">Year ${y}</h3><div class="semester-grid">`;
+            termsForYear(y).forEach(sem => {
+                const list = courses.filter(c => Number(c.year) === y && c.semester === sem);
+                html += `<div class="semester-col">
+                    <div class="semester-title">${sem}</div>
+                    ${list.map(c => {
+                        const tag = getCourseTag(tagStudent, c, courses);
+                        const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
+                        return `<div class="node-card" onclick='pickNode(${safeJson})'>
+                            <div class="node-info">
+                                <strong>${c.code} - ${c.name}</strong>
+                                <small>${c.type || 'LEC'} • ${Number(c.units || 0)} unit(s) • Prereq: ${c.prereq || 'None'}</small>
+                            </div>
+                            ${tag ? `<span class="course-status ${tag.cls}" title="${tag.reason}">${tag.status}</span>` : ''}
+                        </div>`;
+                    }).join('')}
+                    ${isStaff ? `<button type="button" class="btn-add-node" onclick="newNode(${y},'${sem}')">+ Add Course</button>` : ''}
+                </div>`;
+            });
+            html += `</div></div>`;
+        }
+        mapCanvas.innerHTML = html;
+        syncSems();
+    }
+
+    function pickNode(c) {
+        nodeDialogTitle.textContent = isStaff ? 'Edit Course Node' : 'Course Details';
+        cId.value = c.id; cYear.value = c.year; syncSems(c.semester);
+        cType.value = c.type || 'LEC'; cCode.value = c.code; cName.value = c.name;
+        cUnits.value = c.units ?? 0; cPrereq.value = c.prereq || 'None';
+        delBtn.style.display = isStaff ? 'inline-block' : 'none';
+        courseNodeDialog.showModal();
+    }
+
+    function newNode(y, sem) {
+        if (!isStaff) return;
+        nodeDialogTitle.textContent = 'Add Course Node';
+        cId.value = ''; cYear.value = y; syncSems(sem);
+        cType.value = 'LEC'; cUnits.value = 3; cCode.value = ''; cName.value = ''; cPrereq.value = 'None';
+        delBtn.style.display = 'none';
+        courseNodeDialog.showModal();
+    }
+
+    function saveNode(e) {
+        e.preventDefault();
+        if (!isStaff) return;
+        MockApp.upsertProgramCourse(progPicker.value, {
+            id: cId.value || null, year: Number(cYear.value), semester: cSem.value,
+            type: cType.value, code: cCode.value.trim().toUpperCase(), name: cName.value.trim(),
+            units: Number(cUnits.value),
+            prereq: cPrereq.value.trim() || 'None'
+        });
+        courseNodeDialog.close();
+        renderMap();
+    }
+
+    function delNode() {
+        if (!isStaff) return;
+        MockApp.deleteProgramCourse(progPicker.value, cId.value);
+        courseNodeDialog.close();
+        renderMap();
+    }
+
+    renderMap();
+</script>
+}

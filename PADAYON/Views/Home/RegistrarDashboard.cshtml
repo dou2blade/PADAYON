@@ -1,0 +1,198 @@
+@{ ViewData["Title"] = "Staff Dashboard"; }
+
+<div style="display: flex; gap: 24px;">
+    <div style="flex: 3;">
+        <h1>STAFF DASHBOARD</h1>
+        <p id="staffBanner"></p>
+        <nav style="display: flex; gap: 16px; margin-bottom: 16px;">
+            <a href="/Home/StudentRecord">Student Search & Editor</a>
+            <a href="/Curriculum/Builder">Program Builder (BSCS / BSIT)</a>
+        </nav>
+
+        <fieldset id="registrarOnlyBox" style="display: none; margin-bottom: 16px;">
+            <legend><strong>Registrar-Only: Term & Enrollment Period</strong></legend>
+            <form onsubmit="saveTerm(event)" style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+                <select id="regSem">
+                    <option>1st Semester</option>
+                    <option>2nd Semester</option>
+                    <option>Summer Term (OJT)</option>
+                </select>
+                <input id="regSy" required />
+                <button type="submit">Update Term</button>
+            </form>
+            <strong>Enrollment:</strong> <span id="enrollLabel"></span>
+            <button type="button" onclick="setEnroll(true)">Open</button>
+            <button type="button" onclick="setEnroll(false)">Close</button>
+        </fieldset>
+
+        <fieldset style="margin-bottom: 16px;">
+            <legend><strong>Ticket Log (Up to 3 Shown)</strong></legend>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" onclick="openTicketsModal()">View All Tickets</button>
+                <button type="button" onclick="openTicketArchiveModal()">Ticket Archive</button>
+            </div>
+            <div id="topTickets" style="margin-top: 8px;"></div>
+        </fieldset>
+    </div>
+
+    <!-- Side Widgets (Matches Student Dashboard Layout) -->
+    <aside style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+        <fieldset>
+            <legend><strong>School Calendar</strong></legend>
+            <div id="calTitle" style="font-weight: bold; margin-bottom: 6px;"></div>
+            <div id="calGrid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center;"></div>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>Announcements</strong></legend>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+                <button type="button" onclick="openAnnFormModal()">+ New</button>
+                <button type="button" onclick="openAnnArchive()">Archive</button>
+            </div>
+            <div id="annList"></div>
+        </fieldset>
+    </aside>
+</div>
+
+<!-- Popups -->
+<dialog id="allTicketsDialog" style="width: 700px; max-width: 95vw;">
+    <h3>All Active Tickets</h3>
+    <div id="allTicketsBody"></div>
+    <button type="button" onclick="allTicketsDialog.close()">Close</button>
+</dialog>
+
+<dialog id="ticketArchiveDialog" style="width: 700px; max-width: 95vw;">
+    <h3>Resolved Ticket Archive</h3>
+    <div id="ticketArchiveBody"></div>
+    <button type="button" onclick="ticketArchiveDialog.close()">Close</button>
+</dialog>
+
+<dialog id="annFormDialog" style="width: 420px; max-width: 95vw;">
+    <form onsubmit="saveAnn(event)" style="display: flex; flex-direction: column; gap: 8px;">
+        <h3 id="annModalTitle">New Announcement</h3>
+        <input type="hidden" id="annId" />
+        <input id="annTitle" placeholder="Title" required />
+        <textarea id="annBody" rows="3" placeholder="Body" required></textarea>
+        <div style="display: flex; gap: 8px;">
+            <button type="submit">Save</button>
+            <button type="button" onclick="annFormDialog.close()">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="annArchiveDialog" style="width: 600px; max-width: 95vw;">
+    <h3>Archived Announcements</h3>
+    <div id="annArchiveBody"></div>
+    <button type="button" onclick="annArchiveDialog.close()">Close</button>
+</dialog>
+
+@section Scripts {
+<script>
+    const me = MockApp.requireRole('staff');
+    if (!me) throw new Error('Unauthorized');
+
+    function queue(state) {
+        const open = state.supportTickets.filter(t => t.status === 'OPEN');
+        return me.role === 'registrar' ? open.filter(t => t.stage === 'REGISTRAR') : open.filter(t => t.stage === 'CCIS_ADMIN');
+    }
+
+    function ticketHtml(t) {
+        const esc = me.role === 'admin' ? `<button type="button" onclick="escalate('${t.id}')">Send to Registrar</button>` : '';
+        return `<div style="border: 1px solid #999; padding: 8px; margin-bottom: 8px;">
+            <strong>${t.id}</strong> - ${t.studentName} (${t.studentNumber})<br/>
+            <strong>${t.subject}:</strong> ${t.message}<br/>
+            <input id="r-${t.id}" placeholder="Reply..." />
+            <button type="button" onclick="replyTkt('${t.id}')">Reply</button>
+            ${esc}
+            <button type="button" onclick="resolveTkt('${t.id}')">Resolve</button>
+        </div>`;
+    }
+
+    function render() {
+        const state = MockApp.getState();
+        staffBanner.textContent = `${MockApp.formatFullName(me)} (${me.role.toUpperCase()})`;
+        if (me.role === 'registrar') {
+            registrarOnlyBox.style.display = 'block';
+            regSem.value = state.currentSemester;
+            regSy.value = state.currentSchoolYear;
+            enrollLabel.textContent = state.enrollmentOpen ? 'OPEN' : 'CLOSED';
+        }
+        const q = queue(state);
+        topTickets.innerHTML = q.slice(0, 3).map(ticketHtml).join('') || '<small>No active tickets.</small>';
+
+        annList.innerHTML = state.announcements.filter(a => !a.archived).map(a => `
+            <div style="border: 1px solid #ccc; padding: 6px; margin-bottom: 6px;">
+                <strong>${a.title}</strong> <small>(${a.date})</small><br/>${a.body}<br/>
+                <button type="button" onclick="editAnn('${a.id}')">Edit</button>
+                <button type="button" onclick="MockApp.toggleArchiveAnnouncement('${a.id}');render();">Archive</button>
+            </div>`).join('') || '<small>No announcements.</small>';
+    }
+
+    function saveTerm(e) { e.preventDefault(); MockApp.setAcademicTerm(regSem.value, regSy.value); render(); }
+    function setEnroll(v) { MockApp.setEnrollmentOpen(v); render(); }
+    function replyTkt(id) { const v = document.getElementById('r-' + id).value; if (v) { MockApp.replyTicket(id, v); render(); } }
+    function escalate(id) { const v = document.getElementById('r-' + id).value; MockApp.escalateTicketToRegistrar(id, v); render(); }
+    function resolveTkt(id) { MockApp.resolveTicket(id); render(); }
+
+    function openTicketsModal() {
+        allTicketsBody.innerHTML = queue(MockApp.getState()).map(ticketHtml).join('') || '<p>None.</p>';
+        allTicketsDialog.showModal();
+    }
+
+    function openTicketArchiveModal() {
+        const resolved = MockApp.getState().supportTickets.filter(t => t.status === 'RESOLVED');
+        ticketArchiveBody.innerHTML = resolved.map(t => `
+            <div style="border: 1px solid #999; padding: 8px; margin-bottom: 8px;">
+                <strong>${t.id}</strong> — ${t.studentName} (${t.studentNumber}) | Resolved: ${t.resolvedAt}<br/>
+                <strong>${t.subject}:</strong> ${t.message}
+                ${(t.replies || []).map(r => `<div><small><strong>${r.author}:</strong> ${r.text}</small></div>`).join('')}
+            </div>`).join('') || '<p>No resolved tickets yet.</p>';
+        ticketArchiveDialog.showModal();
+    }
+
+    function openAnnFormModal() {
+        annModalTitle.textContent = 'New Announcement';
+        annId.value = ''; annTitle.value = ''; annBody.value = '';
+        annFormDialog.showModal();
+    }
+
+    function editAnn(id) {
+        const a = MockApp.getState().announcements.find(x => x.id === id);
+        if (!a) return;
+        annModalTitle.textContent = 'Edit Announcement';
+        annId.value = a.id; annTitle.value = a.title; annBody.value = a.body;
+        annFormDialog.showModal();
+    }
+
+    function saveAnn(e) {
+        e.preventDefault();
+        MockApp.upsertAnnouncement({
+            id: annId.value || null,
+            title: annTitle.value,
+            body: annBody.value,
+            date: new Date().toISOString().slice(0, 10)
+        });
+        annFormDialog.close();
+        render();
+    }
+
+    function openAnnArchive() {
+        annArchiveBody.innerHTML = MockApp.getState().announcements.filter(a => a.archived).map(a => `
+            <div style="margin-bottom: 6px;"><strong>${a.title}</strong> (${a.date}) - ${a.body}
+            <button type="button" onclick="MockApp.toggleArchiveAnnouncement('${a.id}');openAnnArchive();render();">Restore</button></div>`).join('') || '<p>Empty.</p>';
+        annArchiveDialog.showModal();
+    }
+
+    (function cal() {
+        const now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+        calTitle.textContent = now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        const first = new Date(y, m, 1).getDay(), total = new Date(y, m + 1, 0).getDate();
+        let h = '';
+        for (let i = 0; i < first; i++) h += '<div></div>';
+        for (let day = 1; day <= total; day++) h += `<div style="${day === d ? 'font-weight:bold;border:1px solid #000;' : ''}">${day}</div>`;
+        calGrid.innerHTML = h;
+    })();
+
+    render();
+</script>
+}
