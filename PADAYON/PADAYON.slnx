@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PADAYON.Tests/PADAYON.Tests.csproj" />
+  <Project Path="PADAYON/PADAYON.csproj" />
+</Solution>

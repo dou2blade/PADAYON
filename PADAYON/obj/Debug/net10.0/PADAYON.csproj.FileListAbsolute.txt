@@ -23,18 +23,6 @@ D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\scopedcss\
 D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\scopedcss\bundle\PADAYON.styles.css
 D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\scopedcss\projectbundle\PADAYON.bundle.scp.css
 D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\dq4gx2lotu-{0}-c33eo70luk-c33eo70luk.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\8llwr23lnr-{0}-kd8sjx7dw4-kd8sjx7dw4.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\xalkgaoxil-{0}-m8m5pe1x3n-m8m5pe1x3n.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\45aaxdog2d-{0}-zhsyx21yrz-zhsyx21yrz.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\k3il7a7x70-{0}-64i9v560ed-64i9v560ed.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\gvvgvmsbwz-{0}-04r7uphc91-04r7uphc91.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\flxbs6yn0g-{0}-hui1mgvcf5-hui1mgvcf5.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\zuo9fwfuuh-{0}-1sqydmnjn5-1sqydmnjn5.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\jt9eixzvst-{0}-6jhdottsl2-6jhdottsl2.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\n3nknt3oct-{0}-ex1vnsko51-ex1vnsko51.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\fqxwoj4x87-{0}-7yedwlvgzz-7yedwlvgzz.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\62uw0zoli3-{0}-8xb7z09z78-8xb7z09z78.gz
-D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\wut1ugijnl-{0}-n0gbgmbbn8-n0gbgmbbn8.gz
 D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\1el97nqhwe-{0}-xtxxf3hu2r-xtxxf3hu2r.gz
 D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\y5ul9fz52y-{0}-t1cqhe9u97-t1cqhe9u97.gz
 D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\3ilux3jfwb-{0}-c2jlpeoesf-c2jlpeoesf.gz
@@ -383,3 +371,15 @@ C:\Users\Joshua\AppData\Local\Temp\PADAYON-validation\PADAYON.dll
 C:\Users\Joshua\AppData\Local\Temp\PADAYON-validation\PADAYON.pdb
 D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\z33zw4cpvv-{0}-3yao9spd04-3yao9spd04.gz
 D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\fwcs2xz30z-{0}-v626ws1lc5-v626ws1lc5.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\8llwr23lnr-{0}-wnlcb4oj2x-wnlcb4oj2x.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\xalkgaoxil-{0}-93siybc3va-93siybc3va.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\45aaxdog2d-{0}-9kw71ecgsr-9kw71ecgsr.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\k3il7a7x70-{0}-xjs5kiwkfg-xjs5kiwkfg.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\gvvgvmsbwz-{0}-1gspimy8oq-1gspimy8oq.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\flxbs6yn0g-{0}-kx6fp2x81w-kx6fp2x81w.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\zuo9fwfuuh-{0}-zbtw9qq8e4-zbtw9qq8e4.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\jt9eixzvst-{0}-lga49qo4vs-lga49qo4vs.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\n3nknt3oct-{0}-xs5t9xgean-xs5t9xgean.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\fqxwoj4x87-{0}-q5giq8dp7u-q5giq8dp7u.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\62uw0zoli3-{0}-ob4dnq7hnf-ob4dnq7hnf.gz
+D:\Self Projects\learningc#\PADAYON\PADAYON\PADAYON\obj\Debug\net10.0\compressed\wut1ugijnl-{0}-b2vlhdqo5n-b2vlhdqo5n.gz
