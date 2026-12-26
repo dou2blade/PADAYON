@@ -5,17 +5,19 @@ using PADAYON.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllersWithViews();
 
-// 1. Database
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+});
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Missing DefaultConnection connection string.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// 2. Identity (with roles)
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
@@ -36,7 +38,6 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
-// Seed roles
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -84,6 +85,25 @@ using (var scope = app.Services.CreateScope())
     await CreateTestUser("student@iskolarngbayan.pup.edu.ph", "Password123", "Student");
     await CreateTestUser("ccis.admin@pup.edu.ph", "AdminPassword123", "Admin");
     await CreateTestUser("registrar@pup.edu.ph", "RegPassword123", "Registrar");
+
+    // Test student record so Student Search has something to find
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var testStudent = await userManager.FindByEmailAsync("student@iskolarngbayan.pup.edu.ph");
+
+    if (testStudent != null && !await db.StudentRecords.AnyAsync(s => s.UserId == testStudent.Id))
+    {
+        db.StudentRecords.Add(new StudentRecord
+        {
+            UserId = testStudent.Id,
+            StudentNumber = "2024-00481-MN-0",
+            FirstName = "Juan",
+            LastName = "Dela Cruz",
+            ProgramCode = "BSCS",
+            YearLevel = "1st Year",
+            AcademicStatus = "Regular"
+        });
+        await db.SaveChangesAsync();
+    }
 }
 
 // Configure the HTTP request pipeline.
@@ -96,7 +116,6 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
-// 3. Order matters: authentication BEFORE authorization
 app.UseAuthentication();
 app.UseAuthorization();
 

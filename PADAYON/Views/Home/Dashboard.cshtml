@@ -109,6 +109,42 @@
         }
     })();
 
+    async function loadStudentAnnouncements() {
+        const announcementList = document.getElementById("dashAnnouncements");
+
+        try {
+            const response = await fetch('/Announcement/Active');
+
+            if (!response.ok) {
+                throw new Error('Unable to retrieve announcements.');
+            }
+
+            const announcements = await response.json();
+
+            announcementList.innerHTML = "";
+
+            announcements.forEach(a => {
+                const item = document.createElement("li");
+
+                const title = document.createElement("span");
+                title.id = "ann-title";
+                title.textContent = a.title;
+
+                const date = document.createElement("small");
+                date.textContent = ` (${new Date(a.dateCreated).toLocaleDateString()})`;
+
+                const body = document.createElement("div");
+                body.textContent = a.body;
+
+                item.append(title, date, body);
+                announcementList.appendChild(item);
+            });
+        } catch (error) {
+            console.error(error);
+            announcementList.textContent = "Unable to load announcements.";
+        }
+    }
+
     function initDashboard() {
         const user = MockApp.requireRole("student");
         if (!user) return;
@@ -158,12 +194,7 @@
             `;
         }).join("");
 
-        const activeAnnouncements = (state.announcements || []).filter(a => typeof a === "string" || !a.archived);
-        document.getElementById("dashAnnouncements").innerHTML = activeAnnouncements
-            .map(a => typeof a === "string"
-                ? `<li>${a}</li>`
-                : `<li><span id="ann-title">${a.title}</span> <span id="ann-date"><small>(${a.date})</small></span><br />${a.body}</li>`)
-            .join("");
+        loadStudentAnnouncements();
     }
 
     initDashboard();

@@ -60,6 +60,7 @@
 
 <dialog id="supportTicketDialog" class="profile-dialog">
     <form onsubmit="submitTicket(event)">
+    @Html.AntiForgeryToken()
         <h3>Send Support Ticket to Registrar</h3>
         <p><small>Need a correction to your info or assistance with something not handled by the system? Send a ticket below.</small></p>
         <label>Category *:<br />
@@ -113,8 +114,74 @@
 
 @section Scripts {
 <script>
-    const currentUser = MockApp.requireRole(null);
-    if (!currentUser) throw new Error('Unauthorized');
+    const isStudent = @(User.IsInRole("Student") ? "true" : "false");
+
+    const ticketToken = document.querySelector(
+        '#supportTicketDialog input[name="__RequestVerificationToken"]'
+    ).value;
+
+    function escapeTicketText(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]);
+    }
+
+    async function ticketRequest(url, method = 'GET', data = null) {
+        const options = {
+            method,
+            headers: {
+                'RequestVerificationToken': ticketToken
+            }
+        };
+
+        if (data) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(data);
+        }
+
+        const response = await fetch(url, options);
+
+        if (!response.ok) {
+            throw new Error('Ticket request failed.');
+        }
+
+        return response.json();
+    }
+
+    async function loadMyTickets() {
+        const list = document.getElementById('studentTicketsList');
+
+        try {
+            const tickets = await ticketRequest('/SupportTicket/MyTickets');
+
+            list.innerHTML = tickets.length
+                ? tickets.map(t => {
+                    const repliesHtml = (t.replies || []).map(rep => `
+                        <div style="margin-top: 6px; padding: 6px; background: #f2f4f7; border-left: 3px solid #2563eb;">
+                            <strong>${escapeTicketText(rep.author)}:</strong> ${escapeTicketText(rep.text)}<br />
+                            <small>${new Date(rep.dateSent).toLocaleString()}</small>
+                        </div>
+                    `).join('');
+
+                    return `
+                        <div style="border: 1px solid #ccc; padding: 8px; margin-bottom: 8px;">
+                            <strong>[${escapeTicketText(t.status)}] ${escapeTicketText(t.ticketCode)}: ${escapeTicketText(t.subject)}</strong><br />
+                            <small>${escapeTicketText(t.category)} • ${new Date(t.dateCreated).toLocaleString()}</small>
+                            <p style="margin: 6px 0;">${escapeTicketText(t.message)}</p>
+                            ${repliesHtml}
+                        </div>
+                    `;
+                }).join('')
+                : '<small>No support tickets submitted yet.</small>';
+        } catch (error) {
+            console.error(error);
+            list.textContent = 'Unable to load support tickets.';
+        }
+    }
 
     function renderProfile() {
         const state = MockApp.getState();
@@ -143,25 +210,6 @@
             document.getElementById('StudentType').textContent = u.isTransferee ? 'Transferee' : 'Regular';
             document.getElementById('HonorsStanding').textContent = u.honorsStanding || 'To Be Evaluated';
 
-            const myTickets = (state.supportTickets || []).filter(t => t.studentEmail === u.email);
-            document.getElementById('studentTicketsList').innerHTML = myTickets.length
-                ? myTickets.map(t => {
-                    const repliesHtml = (t.replies || []).map(rep => `
-                        <div style="margin-top: 6px; padding: 6px; background: #f2f4f7; border-left: 3px solid #2563eb;">
-                            <strong>${rep.author || rep.authorName}:</strong> ${rep.text}<br />
-                            <small>${rep.at || rep.sentAt || ''}</small>
-                        </div>
-                    `).join('');
-                    return `
-                        <div style="border: 1px solid #ccc; padding: 8px; margin-bottom: 8px;">
-                            <strong>[${t.status}] ${t.id}: ${t.subject}</strong><br />
-                            <small>${t.category || 'Support'} • ${t.createdAt}</small>
-                            <p style="margin: 6px 0;">${t.message}</p>
-                            ${repliesHtml}
-                        </div>
-                    `;
-                }).join('')
-                : '<small>No support tickets submitted yet.</small>';
         } else {
             document.getElementById('profRoleSubtitle').textContent = 'Registrar / Admin';
             document.getElementById('studentFields').style.display = 'none';
@@ -176,18 +224,31 @@
         }
     }
 
-    function submitTicket(e) {
+    async function submitTicket(e) {
         e.preventDefault();
-        const res = MockApp.createTicket({
-            category: document.getElementById('tktCategory').value,
-            subject: document.getElementById('tktSubject').value,
-            message: document.getElementById('tktMessage').value
-        });
-        document.getElementById('profileNotice').textContent = res.message || 'Ticket sent.';
-        document.getElementById('tktSubject').value = '';
-        document.getElementById('tktMessage').value = '';
-        document.getElementById('supportTicketDialog').close();
-        renderProfile();
+
+        const category = document.getElementById('tktCategory').value;
+        const subject = document.getElementById('tktSubject').value.trim();
+        const message = document.getElementById('tktMessage').value.trim();
+
+        try {
+            await ticketRequest('/SupportTicket/Create', 'POST', {
+                category,
+                subject,
+                message
+            });
+
+            document.getElementById('profileNotice').textContent = 'Ticket sent.';
+            document.getElementById('tktSubject').value = '';
+            document.getElementById('tktMessage').value = '';
+            document.getElementById('supportTicketDialog').close();
+
+            await loadMyTickets();
+        } catch (error) {
+            console.error(error);
+            document.getElementById('profileNotice').textContent =
+                'Unable to send ticket. Please try again.';
+        }
     }
 
     function openAdminEditModal() {
@@ -215,5 +276,14 @@
     }
 
     renderProfile();
+    document.getElementById('studentTicketBtn').style.display =
+        isStudent ? 'block' : 'none';
+
+    document.getElementById('myTicketsCard').style.display =
+        isStudent ? 'block' : 'none';
+
+    if (isStudent) {
+        loadMyTickets();
+    }
 </script>
 }

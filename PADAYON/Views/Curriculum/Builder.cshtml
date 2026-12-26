@@ -14,6 +14,7 @@
 
 <div id="mapCanvas"></div>
 
+@Html.AntiForgeryToken()
 <dialog id="courseNodeDialog" class="profile-dialog">
     <form onsubmit="saveNode(event)">
         <h3 id="nodeDialogTitle">Course Node</h3>
@@ -44,15 +45,13 @@
 
 @section Scripts {
 <script>
-    const me = MockApp.requireRole(null);
-    if (!me) throw new Error('Unauthorized');
-    const isStaff = MockApp.isStaff(me);
+    const isStaff = @(User.IsInRole("Admin") || User.IsInRole("Registrar") ? "true" : "false");
+    const requestVerificationToken = document.querySelector('input[name="__RequestVerificationToken"]').value;
     const params = new URLSearchParams(location.search);
 
     if (isStaff) {
         progPicker.value = params.get('program') || 'BSCS';
     } else {
-        progPicker.value = me.program;
         progPicker.disabled = true;
         document.querySelectorAll('#courseNodeDialog input, #courseNodeDialog select').forEach(el => el.disabled = true);
         saveNodeBtn.style.display = 'none';
@@ -87,37 +86,53 @@
         };
     }
 
-    function renderMap() {
-        const state = MockApp.getState();
+    async function renderMap() {
         const prog = progPicker.value;
-        const courses = state.programMaps[prog]?.courses || [];
-        const tagStudent = isStaff ? null : me;
 
-        let html = '';
-        for (let y = 1; y <= 4; y++) {
-            html += `<div class="dash-card builder-year-card"><h3 class="card-title year">Year ${y}</h3><div class="semester-grid">`;
-            termsForYear(y).forEach(sem => {
-                const list = courses.filter(c => Number(c.year) === y && c.semester === sem);
-                html += `<div class="semester-col">
-                    <div class="semester-title">${sem}</div>
-                    ${list.map(c => {
-                        const tag = getCourseTag(tagStudent, c, courses);
-                        const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
-                        return `<div class="node-card" onclick='pickNode(${safeJson})'>
-                            <div class="node-info">
-                                <strong>${c.code} - ${c.name}</strong>
-                                <small>${c.type || 'LEC'} • ${Number(c.units || 0)} unit(s) • Prereq: ${c.prereq || 'None'}</small>
-                            </div>
-                            ${tag ? `<span class="course-status ${tag.cls}" title="${tag.reason}">${tag.status}</span>` : ''}
-                        </div>`;
-                    }).join('')}
-                    ${isStaff ? `<button type="button" class="btn-add-node" onclick="newNode(${y},'${sem}')">+ Add Course</button>` : ''}
-                </div>`;
-            });
-            html += `</div></div>`;
+        try {
+            const response = await fetch(`/api/course-map/${encodeURIComponent(prog)}`);
+
+            if (!response.ok) {
+                throw new Error('Unable to load curriculum courses.');
+            }
+
+            const courses = await response.json();
+
+            let html = '';
+
+            for (let y = 1; y <= 4; y++) {
+                html += `<div class="dash-card builder-year-card"><h3 class="card-title year">Year ${y}</h3><div class="semester-grid">`;
+
+                termsForYear(y).forEach(sem => {
+                    const list = courses.filter(c =>
+                        Number(c.year) === y && c.semester === sem
+                    );
+
+                    html += `<div class="semester-col">
+                        <div class="semester-title">${sem}</div>
+                        ${list.map(c => {
+                            const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
+
+                            return `<div class="node-card" onclick='pickNode(${safeJson})'>
+                                <div class="node-info">
+                                    <strong>${c.code} - ${c.name}</strong>
+                                    <small>${c.type || 'LEC'} • ${Number(c.units || 0)} unit(s) • Prereq: ${c.prereq || 'None'}</small>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                        ${isStaff ? `<button type="button" class="btn-add-node" onclick="newNode(${y},'${sem}')">+ Add Course</button>` : ''}
+                    </div>`;
+                });
+
+                html += `</div></div>`;
+            }
+
+            mapCanvas.innerHTML = html;
+            syncSems();
+        } catch (error) {
+            console.error(error);
+            mapCanvas.innerHTML = '<p>Unable to load curriculum. Please try again.</p>';
         }
-        mapCanvas.innerHTML = html;
-        syncSems();
     }
 
     function pickNode(c) {
@@ -138,24 +153,73 @@
         courseNodeDialog.showModal();
     }
 
-    function saveNode(e) {
+    async function saveNode(e) {
         e.preventDefault();
         if (!isStaff) return;
-        MockApp.upsertProgramCourse(progPicker.value, {
-            id: cId.value || null, year: Number(cYear.value), semester: cSem.value,
-            type: cType.value, code: cCode.value.trim().toUpperCase(), name: cName.value.trim(),
+
+        const courseCode = cCode.value.trim().toUpperCase();
+
+        const course = {
+            programCode: progPicker.value,
+            courseCode: courseCode,
+            originalCourseCode: cId.value || null,
+            title: cName.value.trim(),
             units: Number(cUnits.value),
-            prereq: cPrereq.value.trim() || 'None'
-        });
-        courseNodeDialog.close();
-        renderMap();
+            type: cType.value,
+            year: Number(cYear.value),
+            semester: cSem.value,
+            prerequisites: cPrereq.value
+                .split(',')
+                .map(p => p.trim().toUpperCase())
+                .filter(p => p && p !== 'NONE')
+        };
+
+        try {
+            const response = await fetch('/api/course-map', {
+                method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': requestVerificationToken
+            },
+                body: JSON.stringify(course)
+            });
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(message);
+            }
+
+            courseNodeDialog.close();
+            await renderMap();
+        } catch (error) {
+            alert(error.message);
+        }
     }
 
-    function delNode() {
-        if (!isStaff) return;
-        MockApp.deleteProgramCourse(progPicker.value, cId.value);
-        courseNodeDialog.close();
-        renderMap();
+    async function delNode() {
+        if (!isStaff || !cId.value) return;
+
+        try {
+            const response = await fetch(
+                `/api/course-map/${encodeURIComponent(progPicker.value)}/${encodeURIComponent(cId.value)}`,
+                {
+                    method: 'DELETE',
+                    headers: {
+                        'RequestVerificationToken': requestVerificationToken
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(message);
+            }
+
+            courseNodeDialog.close();
+            await renderMap();
+        } catch (error) {
+            alert(error.message);
+        }
     }
 
     renderMap();

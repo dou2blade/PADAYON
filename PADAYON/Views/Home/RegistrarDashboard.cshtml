@@ -69,6 +69,7 @@
 
 <dialog id="annFormDialog" style="width: 420px; max-width: 95vw;">
     <form onsubmit="saveAnn(event)" style="display: flex; flex-direction: column; gap: 8px;">
+    @Html.AntiForgeryToken()
         <h3 id="annModalTitle">New Announcement</h3>
         <input type="hidden" id="annId" />
         <input id="annTitle" placeholder="Title" required />
@@ -91,64 +92,193 @@
     const me = MockApp.requireRole('staff');
     if (!me) throw new Error('Unauthorized');
 
-    function queue(state) {
-        const open = state.supportTickets.filter(t => t.status === 'OPEN');
-        return me.role === 'registrar' ? open.filter(t => t.stage === 'REGISTRAR') : open.filter(t => t.stage === 'CCIS_ADMIN');
+    const announcementToken = document.querySelector(
+        '#annFormDialog input[name="__RequestVerificationToken"]'
+    ).value;
+
+    async function announcementRequest(url, method = 'GET', data = null) {
+        const options = {
+            method: method,
+            headers: {
+                'RequestVerificationToken': announcementToken
+            }
+        };
+
+        if (data) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(data);
+        }
+
+        const response = await fetch(url, options);
+
+        if (!response.ok) {
+            throw new Error('Announcement request failed.');
+        }
+
+        if (response.status === 204) {
+            return null;
+        }
+
+        const contentType = response.headers.get('content-type');
+
+        return contentType && contentType.includes('application/json')
+            ? await response.json()
+            : null;
+    }
+
+    async function ticketRequest(url, method = 'GET', data = null) {
+        const options = {
+            method: method,
+            headers: {
+                'RequestVerificationToken': announcementToken
+            }
+        };
+
+        if (data) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(data);
+        }
+
+        const response = await fetch(url, options);
+
+        if (!response.ok) {
+            throw new Error('Ticket request failed.');
+        }
+
+        if (response.status === 204) {
+            return null;
+        }
+
+        const contentType = response.headers.get('content-type');
+
+        return contentType && contentType.includes('application/json')
+            ? await response.json()
+            : null;
+    }
+
+
+    let activeTickets = [];
+    let archivedTickets = [];
+
+    function queue() {
+        return activeTickets;
+    }
+
+    function escapeTicketText(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]);
     }
 
     function ticketHtml(t) {
-        const esc = me.role === 'admin' ? `<button type="button" onclick="escalate('${t.id}')">Send to Registrar</button>` : '';
+        const id = t.supportTicketId;
+        const esc = me.role === 'admin'
+            ? `<button type="button" onclick="escalate(${id})">Send to Registrar</button>`
+            : '';
+
         return `<div style="border: 1px solid #999; padding: 8px; margin-bottom: 8px;">
-            <strong>${t.id}</strong> - ${t.studentName} (${t.studentNumber})<br/>
-            <strong>${t.subject}:</strong> ${t.message}<br/>
-            <input id="r-${t.id}" placeholder="Reply..." />
-            <button type="button" onclick="replyTkt('${t.id}')">Reply</button>
+            <strong>${escapeTicketText(t.ticketCode)}</strong> - ${escapeTicketText(t.studentName)} (${escapeTicketText(t.studentNumber)})<br/>
+            <strong>${escapeTicketText(t.subject)}:</strong> ${escapeTicketText(t.message)}<br/>
+            <input id="r-${id}" placeholder="Reply..." />
+            <button type="button" onclick="replyTkt(${id})">Reply</button>
             ${esc}
-            <button type="button" onclick="resolveTkt('${t.id}')">Resolve</button>
+            <button type="button" onclick="resolveTkt(${id})">Resolve</button>
         </div>`;
     }
 
-    function render() {
-        const state = MockApp.getState();
-        staffBanner.textContent = `${MockApp.formatFullName(me)} (${me.role.toUpperCase()})`;
-        if (me.role === 'registrar') {
-            registrarOnlyBox.style.display = 'block';
-            regSem.value = state.currentSemester;
-            regSy.value = state.currentSchoolYear;
-            enrollLabel.textContent = state.enrollmentOpen ? 'OPEN' : 'CLOSED';
+    async function loadActiveTickets() {
+        try {
+            activeTickets = await ticketRequest('/SupportTicket/Active');
+
+            topTickets.innerHTML = queue().slice(0, 3).map(ticketHtml).join('')
+                || '<small>No active tickets.</small>';
+        } catch (error) {
+            console.error(error);
+            topTickets.textContent = 'Unable to load tickets.';
         }
-        const q = queue(state);
-        topTickets.innerHTML = q.slice(0, 3).map(ticketHtml).join('') || '<small>No active tickets.</small>';
-
-        annList.innerHTML = state.announcements.filter(a => !a.archived).map(a => `
-            <div style="border: 1px solid #ccc; padding: 6px; margin-bottom: 6px;">
-                <strong>${a.title}</strong> <small>(${a.date})</small><br/>${a.body}<br/>
-                <button type="button" onclick="editAnn('${a.id}')">Edit</button>
-                <button type="button" onclick="MockApp.toggleArchiveAnnouncement('${a.id}');render();">Archive</button>
-            </div>`).join('') || '<small>No announcements.</small>';
     }
 
-    function saveTerm(e) { e.preventDefault(); MockApp.setAcademicTerm(regSem.value, regSy.value); render(); }
-    function setEnroll(v) { MockApp.setEnrollmentOpen(v); render(); }
-    function replyTkt(id) { const v = document.getElementById('r-' + id).value; if (v) { MockApp.replyTicket(id, v); render(); } }
-    function escalate(id) { const v = document.getElementById('r-' + id).value; MockApp.escalateTicketToRegistrar(id, v); render(); }
-    function resolveTkt(id) { MockApp.resolveTicket(id); render(); }
+    async function replyTkt(id) {
+        const input = document.getElementById('r-' + id);
+        const text = input.value.trim();
 
-    function openTicketsModal() {
-        allTicketsBody.innerHTML = queue(MockApp.getState()).map(ticketHtml).join('') || '<p>None.</p>';
-        allTicketsDialog.showModal();
+        if (!text) return;
+
+        try {
+            await ticketRequest(`/SupportTicket/Reply?id=${id}`, 'POST', { text });
+            await loadActiveTickets();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to send reply.');
+        }
     }
 
-    function openTicketArchiveModal() {
-        const resolved = MockApp.getState().supportTickets.filter(t => t.status === 'RESOLVED');
-        ticketArchiveBody.innerHTML = resolved.map(t => `
-            <div style="border: 1px solid #999; padding: 8px; margin-bottom: 8px;">
-                <strong>${t.id}</strong> — ${t.studentName} (${t.studentNumber}) | Resolved: ${t.resolvedAt}<br/>
-                <strong>${t.subject}:</strong> ${t.message}
-                ${(t.replies || []).map(r => `<div><small><strong>${r.author}:</strong> ${r.text}</small></div>`).join('')}
-            </div>`).join('') || '<p>No resolved tickets yet.</p>';
-        ticketArchiveDialog.showModal();
+    async function escalate(id) {
+        const input = document.getElementById('r-' + id);
+        const text = input.value.trim();
+
+        try {
+            await ticketRequest(`/SupportTicket/Escalate?id=${id}`, 'POST', {
+                text: text || 'Requires registrar action.'
+            });
+
+            await loadActiveTickets();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to escalate ticket.');
+        }
     }
+
+    async function resolveTkt(id) {
+        if (!confirm('Resolve this ticket?')) return;
+
+        try {
+            await ticketRequest(`/SupportTicket/Resolve?id=${id}`, 'POST');
+            await loadActiveTickets();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to resolve ticket.');
+        }
+    }
+
+    async function openTicketsModal() {
+        try {
+            activeTickets = await ticketRequest('/SupportTicket/Active');
+
+            allTicketsBody.innerHTML = queue().map(ticketHtml).join('')
+                || '<p>None.</p>';
+
+            allTicketsDialog.showModal();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to load active tickets.');
+        }
+    }
+
+    async function openTicketArchiveModal() {
+        try {
+            archivedTickets = await ticketRequest('/SupportTicket/Archived');
+
+            ticketArchiveBody.innerHTML = archivedTickets.map(t => `
+                <div style="border: 1px solid #999; padding: 8px; margin-bottom: 8px;">
+                    <strong>${escapeTicketText(t.ticketCode)}</strong> - ${escapeTicketText(t.studentName)} (${escapeTicketText(t.studentNumber)}) | Resolved: ${t.dateResolved ? new Date(t.dateResolved).toLocaleString() : ''}<br/>
+                    <strong>${escapeTicketText(t.subject)}:</strong> ${escapeTicketText(t.message)}
+                    ${(t.replies || []).map(r => `
+                        <div><small><strong>${escapeTicketText(r.author)}:</strong> ${escapeTicketText(r.text)}</small></div>
+                    `).join('')}
+                </div>`).join('') || '<p>No resolved tickets yet.</p>';
+
+            ticketArchiveDialog.showModal();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to load ticket archive.');
+        }
+    }
+
 
     function openAnnFormModal() {
         annModalTitle.textContent = 'New Announcement';
@@ -156,31 +286,124 @@
         annFormDialog.showModal();
     }
 
-    function editAnn(id) {
-        const a = MockApp.getState().announcements.find(x => x.id === id);
-        if (!a) return;
-        annModalTitle.textContent = 'Edit Announcement';
-        annId.value = a.id; annTitle.value = a.title; annBody.value = a.body;
-        annFormDialog.showModal();
+    async function editAnn(id) {
+        try {
+            const announcements = await announcementRequest('/Announcement/Active');
+            const a = announcements.find(x => x.announcementId === id);
+
+            if (!a) return;
+
+            annModalTitle.textContent = 'Edit Announcement';
+            annId.value = a.announcementId;
+            annTitle.value = a.title;
+            annBody.value = a.body;
+
+            annFormDialog.showModal();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to load announcement.');
+        }
     }
 
-    function saveAnn(e) {
+    async function saveAnn(e) {
         e.preventDefault();
-        MockApp.upsertAnnouncement({
-            id: annId.value || null,
+
+        const id = annId.value;
+
+        const announcement = {
+            announcementId: id ? Number(id) : 0,
             title: annTitle.value,
-            body: annBody.value,
-            date: new Date().toISOString().slice(0, 10)
-        });
-        annFormDialog.close();
-        render();
+            body: annBody.value
+        };
+
+        try {
+            if (id) {
+                await announcementRequest(
+                    `/Announcement/Edit?id=${id}`,
+                    'POST',
+                    announcement
+                );
+            } else {
+                await announcementRequest(
+                    '/Announcement/Create',
+                    'POST',
+                    announcement
+                );
+            }
+
+            annFormDialog.close();
+            await loadActiveAnnouncements();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to save announcement.');
+        }
     }
 
-    function openAnnArchive() {
-        annArchiveBody.innerHTML = MockApp.getState().announcements.filter(a => a.archived).map(a => `
-            <div style="margin-bottom: 6px;"><strong>${a.title}</strong> (${a.date}) - ${a.body}
-            <button type="button" onclick="MockApp.toggleArchiveAnnouncement('${a.id}');openAnnArchive();render();">Restore</button></div>`).join('') || '<p>Empty.</p>';
-        annArchiveDialog.showModal();
+    async function archiveAnn(id) {
+        if (!confirm('Archive this announcement?')) return;
+
+        try {
+            await announcementRequest(
+                `/Announcement/Archive?id=${id}`,
+                'POST'
+            );
+
+            await loadActiveAnnouncements();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to archive announcement.');
+        }
+    }
+
+    async function restoreAnn(id) {
+        try {
+            await announcementRequest(
+                `/Announcement/Restore?id=${id}`,
+                'POST'
+            );
+
+            await openAnnArchive();
+            await loadActiveAnnouncements();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to restore announcement.');
+        }
+    }
+
+    async function loadActiveAnnouncements() {
+        try {
+            const announcements = await announcementRequest('/Announcement/Active');
+
+            annList.innerHTML = announcements.map(a => `
+                <div style="border: 1px solid #ccc; padding: 6px; margin-bottom: 6px;">
+                    <strong>${escapeTicketText(a.title)}</strong>
+                    <small>(${new Date(a.dateCreated).toLocaleDateString()})</small><br/>
+                    ${escapeTicketText(a.body)}<br/>
+                    <button type="button" onclick="editAnn(${a.announcementId})">Edit</button>
+                    <button type="button" onclick="archiveAnn(${a.announcementId})">Archive</button>
+                </div>
+            `).join('') || '<small>No announcements.</small>';
+        } catch (error) {
+            console.error(error);
+            annList.innerHTML = '<small>Unable to load announcements.</small>';
+        }
+    }
+
+    async function openAnnArchive() {
+        try {
+            const announcements = await announcementRequest('/Announcement/Archived');
+
+            annArchiveBody.innerHTML = announcements.map(a => `<div style="margin-bottom: 6px;">
+                    <strong>${a.title}</strong>
+                    (${new Date(a.dateCreated).toLocaleDateString()}) - ${a.body}
+                    <button type="button" onclick="restoreAnn(${a.announcementId})">Restore</button>
+                </div>`).join('') || '<p>Empty.</p>';
+
+            annArchiveDialog.showModal();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to load archived announcements.');
+        }
     }
 
     (function cal() {
@@ -193,6 +416,33 @@
         calGrid.innerHTML = h;
     })();
 
+    function saveTerm(e) {
+        e.preventDefault();
+        MockApp.setAcademicTerm(regSem.value, regSy.value);
+        render();
+    }
+
+    function setEnroll(v) {
+        MockApp.setEnrollmentOpen(v);
+        render();
+    }
+
+    function render() {
+        const state = MockApp.getState();
+        staffBanner.textContent = `${MockApp.formatFullName(me)} (${me.role.toUpperCase()})`;
+
+        if (me.role === 'registrar') {
+            registrarOnlyBox.style.display = 'block';
+            regSem.value = state.currentSemester;
+            regSy.value = state.currentSchoolYear;
+            enrollLabel.textContent = state.enrollmentOpen ? 'OPEN' : 'CLOSED';
+        }
+
+        loadActiveTickets();
+        loadActiveAnnouncements();
+    }
+
     render();
+
 </script>
 }
