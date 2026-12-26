@@ -1,10 +1,16 @@
 @{ ViewData["Title"] = "Student Record Editor"; }
 
-<h1>Student Search & Record Editor</h1>
-<form onsubmit="findStudent(event)" style="margin-bottom:14px;">
-    <input id="qInput" placeholder="Student No. (e.g. 2024-00481-MN-0)" required />
-    <button type="submit">Search</button>
-</form>
+<div class="dash-header">
+    <h1>Student Search & Record Editor</h1>
+</div>
+
+<div class="dash-card registrar">
+    <h3 class="card-title">Find Student</h3>
+    <form onsubmit="findStudent(event)" class="term-form">
+        <input id="qInput" class="student-search-input" placeholder="Student No. or Name (e.g. 2024-00481-MN-0)" required />
+        <button type="submit" class="btn-profile-primary staff btn-auto">Search</button>
+    </form>
+</div>
 
 <div id="panel" style="display:none;">
     <h2 id="stuTitle"></h2>

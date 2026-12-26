@@ -5,11 +5,13 @@
 </div>
 
 <div class="builder-toolbar">
-    <label for="progPicker">Program: </label>    
-    <select id="progPicker" onchange="renderMap()">
-        <option>BSCS</option>
-        <option>BSIT</option>
-    </select>
+    <div class="dash-card builder">
+        <label>PROGRAM: </label> 
+        <select id="progPicker" class="builder-select" onchange="renderMap()">
+            <option>BSCS</option>
+            <option>BSIT</option>
+        </select>
+    </div>
 </div>
 
 <div id="mapCanvas"></div>

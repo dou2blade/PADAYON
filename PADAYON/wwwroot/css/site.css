@@ -159,8 +159,78 @@ html, body {
 }
 
 .app-main {
-    flex: 1;
-    padding: 24px;
-    overflow-y: auto;
-    box-sizing: border-box;
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 5px 20px;
+}
+
+.topbar-profile {
+  display: flex;
+  align-items: center;
+}
+
+.topbar-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--maroon);
+  object-fit: cover;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.topbar-icon:hover {
+  transform: scale(1.08);
+  opacity: 0.9;
+}
+
+.topbar-logo {
+  display: flex;
+  align-items: center;
+}
+
+.topbar-logo-img {
+  height: 30px;
+  width: auto;
+  object-fit: contain;
+}
+
+.topbar-menu-btn {
+    background: transparent;
+    border: none;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.topbar-profile,
+.topbar-menu-btn,
+.topbar-logo {
+    color: var(--maroon);
+}
+
+.topbar-profile:hover,
+.topbar-menu-btn:hover {
+    color: var(--red);
+}
+
+.btn-profile-primary.staff,
+.btn-profile-secondary.staff {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  flex: 1;          
+  min-width: 10px; 
 }

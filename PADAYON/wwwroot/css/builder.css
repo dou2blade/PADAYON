@@ -6,29 +6,33 @@
 }
 
 .builder-toolbar label {
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 700;
-    color: var(--maroon);
+    color: var(--white);
 }
 
 .builder-select {
     padding: 8px 14px;
     border-radius: 8px;
-    border: 1.5px solid rgba(93, 32, 18, 0.25);
+    border: 1.5px solid var(--maroon);
     background-color: var(--white);
-    color: var(--black);
+    color: var(--maroon);
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
     outline: none;
 }
 
+.dash-card.builder {
+    background-color: var(--maroon);
+}
+
 .builder-select:focus {
-    border-color: var(--maroon);
+    border-color: var(--white);
 }
 
 .builder-select:disabled {
-    background-color: #f3f4f6;
+    background-color: var(--darker-grey);
     cursor: not-allowed;
     opacity: 0.85;
 }

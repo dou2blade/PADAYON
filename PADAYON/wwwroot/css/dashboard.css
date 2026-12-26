@@ -49,6 +49,10 @@
   opacity: 0.8;
 }
 
+.dash-card.registrar{
+  margin-bottom: 20px;
+}
+
 .summary-grid {
   display: flex;
   grid-template-columns: repeat(3, 1fr);
@@ -187,7 +191,6 @@
   white-space: nowrap;
 }
 
-/* Calendar */
 .mini-calendar {
   width: 100%;
   padding: 4px 0;
@@ -233,14 +236,6 @@
   font-weight: 700;
 }
 
-#dashAnnouncements{
-  background-color: var(--lighter-grey);
-  border: none;
-  border-radius: 8px;
-  padding: 5px;
-  list-style: none;
-}
-
 #ann-title {
   color: var(--maroon);
   font-weight: 700;
@@ -248,4 +243,152 @@
 
 #ann-date {
   color: var(--maroon);
+}
+
+.staff-nav {
+  display: flex;
+  gap: 0px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--maroon);
+}
+
+.staff-nav a {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--white);
+  color: var(--maroon);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.staff-nav a:hover {
+  background: var(--maroon);
+  color: var(--white);
+}
+
+.term-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.term-form select,
+.term-form input {
+    padding: 8px 12px;
+    border: 1.5px solid var(--darker-grey);
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    background: var(--white);
+    color: var(--black);
+    margin: 0;
+    outline: none;
+}
+
+.term-form select:focus,
+.term-form input:focus {
+    border-color: var(--maroon);
+}
+
+.enroll-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid var(--grey);
+}
+
+.staff-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ticket-card {
+  background: var(--lighter-grey);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.ticket-card:last-child {
+  margin-bottom: 0;
+}
+
+.ticket-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--maroon);
+  margin-bottom: 4px;
+}
+
+.ticket-card p {
+  margin: 4px 0 10px 0;
+  font-size: 0.88rem;
+  color: var(--black);
+  line-height: 1.45;
+}
+
+.ticket-reply-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ticket-reply-row input {
+  flex: 1;
+  min-width: 150px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--darker-grey);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.ticket-reply-row input:focus {
+  border-color: var(--maroon);
+  outline: none;
+}
+
+.ann-card {
+  background: var(--lighter-grey);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+}
+
+.ann-card:last-child {
+  margin-bottom: 0;
+}
+
+.ann-card strong {
+  color: var(--maroon);
+}
+
+.ann-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.staff-card-gap {
+  margin-bottom: 16px;
+}
+
+.profile-dialog.wide-dialog {
+  width: 700px;
+  max-width: 95vw;
 }

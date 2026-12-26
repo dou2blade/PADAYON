@@ -59,7 +59,7 @@
 
         <div class="dash-card">
             <h3 class="card-title">Announcements</h3>
-            <ul id="dashAnnouncements"></ul>
+            <div id="dashAnnouncements"></div>
         </div>
     </aside>
 </div>
@@ -161,9 +161,12 @@
         const activeAnnouncements = (state.announcements || []).filter(a => typeof a === "string" || !a.archived);
         document.getElementById("dashAnnouncements").innerHTML = activeAnnouncements
             .map(a => typeof a === "string"
-                ? `<li>${a}</li>`
-                : `<li><span id="ann-title">${a.title}</span> <span id="ann-date"><small>(${a.date})</small></span><br />${a.body}</li>`)
-            .join("");
+                ? `<div class="ann-card">${a}</div>`
+                : `<div class="ann-card">
+                    <strong>${a.title}</strong> <small>(${a.date})</small><br />
+                    ${a.body}
+                </div>`)
+            .join("") || '<small>No announcements.</small>';
     }
 
     initDashboard();

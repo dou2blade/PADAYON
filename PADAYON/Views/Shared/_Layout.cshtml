@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="~/css/enrollment.css" />
     <link rel="stylesheet" href="~/css/subjects.css" />
     <link rel="stylesheet" href="~/css/profile.css" />
+    <link rel="stylesheet" href="~/css/records.css" />
 </head>
 <body>
     <div class="app-shell">
@@ -35,9 +36,33 @@
 
         <div class="app-content-wrap">
             <header class="app-topbar">
-                <a href="/Account/Profile">Profile</a>
-                <button type="button" onclick="toggleSidebar()">Menu</button>
-                <span><strong>[PADAYON LOGO]</strong></span>
+                <a href="/Account/Profile" class="topbar-profile" title="Profile">
+                    <svg class="topbar-icon" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 5C13.66 5 15 6.34 15 8C15 9.66 13.66 11 12 11C10.34 11 9 9.66 9 8C9 6.34 10.34 5 12 5ZM12 19.2C9.5 19.2 7.29 17.92 6 15.98C6.03 13.99 10 12.9 12 12.9C13.99 12.9 17.97 13.99 18 15.98C16.71 17.92 14.5 19.2 12 19.2Z" />
+                    </svg>
+                </a>
+
+                <button type="button" class="topbar-menu-btn" onclick="toggleSidebar()" title="Menu" aria-label="Toggle Menu">
+                    <svg class="topbar-icon" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3 18H21V16H3V18ZM3 13H21V11H3V13ZM3 6V8H21V6H3Z"/>
+                    </svg>
+                </button>
+
+                <div class="topbar-logo">
+                    <svg class="topbar-logo-img" viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M24.2051 77.8018C24.2051 84.4858 18.7866 89.9043 12.1025 89.9043C5.41849 89.9043 0 84.4858 0 77.8018V64.9316H24.2051V77.8018ZM70.8809 33.2979C70.641 51.2337 56.0289 65.6992 38.0361 65.6992C37.4513 65.6992 36.8702 65.6826 36.293 65.6523V48.2715C39.5729 48.1582 42.5683 46.9297 44.9131 44.9521H44.9521V44.9189C48.0075 42.3232 49.9472 38.454 49.9473 34.1309C49.9473 33.8513 49.9379 33.5734 49.9219 33.2979H70.8809ZM26.6387 44.9189C28.4213 46.4335 30.5832 47.5146 32.9629 47.998V65.3057C30.7761 64.9661 28.6604 64.4135 26.6387 63.665V44.9189ZM18.3135 38.084L11.3975 45H3.33008V58.3193H16.6494V50.2246L23.3086 43.5654V61.6016H0V38H18.3135V38.084ZM66.583 16.5859C68.8719 20.5945 70.3394 25.1313 70.7598 29.9688H52.5264L56.8779 25.6162L63.6416 29.5176L61.8105 20.8887L66.583 16.5859ZM23.3086 25H0V12.1025C6.21903e-06 5.41849 5.41849 1.03081e-05 12.1025 0H23.3086V25ZM38.0361 0C49.4548 0 59.5115 5.8272 65.3984 14.6689L59.5918 14.0566L56 6L52.4082 14.0566L43.6367 14.9824L50.1631 20.8652L46.3379 24.6914C43.8498 21.9144 40.2815 20.1261 36.293 19.9883V0H38.0361ZM32.9629 20.2627C30.5835 20.7461 28.4212 21.8266 26.6387 23.3408V0H32.9629V20.2627Z" />
+                        <path d="M31 34C32.9506 35.3004 34.0494 35.6996 36 37" stroke-width="2" stroke="#3C2011"/>
+                        <path d="M14 48L23 39" stroke-width="2" stroke="#3C2011"/>
+                        <path d="M44 33L53 24" stroke-width="2" stroke="#3C2011"/>
+                        <mask id="stroke0_233_146" fill="white">
+                        <path d="M56.157 10L58.6867 15.6752L64.8658 16.3273L60.2501 20.4869L61.5393 26.5651L56.157 23.4608L50.7746 26.5651L52.0638 20.4869L47.4482 16.3273L53.6273 15.6752L56.157 10Z"/>
+                        </mask>
+                        <path d="M56.157 10L58.6867 15.6752L64.8658 16.3273L60.2501 20.4869L61.5393 26.5651L56.157 23.4608L50.7746 26.5651L52.0638 20.4869L47.4482 16.3273L53.6273 15.6752L56.157 10Z" stroke-width="4" stroke="#3C2011" mask="url(#stroke0_233_146)"/>
+                        <rect x="5.99475" y="48" width="7.98944" height="7.98944" stroke-width="2" stroke="#3C2011"/>
+                        <rect x="22.6438" y="30.9683" width="7.98944" height="7.98944" stroke-width="2" stroke="#3C2011"/>
+                        <rect x="36" y="33" width="7.98944" height="7.98944" stroke-width="2" stroke="#3C2011"/>
+                    </svg>
+                </div>
             </header>
 
             <main class="app-main">
