@@ -91,7 +91,11 @@ In the Development environment, the OpenAPI document is available at <https://lo
 
 ## Troubleshooting
 
-- **Cannot connect to SQL Server:** Confirm the SQL Server service is running and that the connection string's server/instance name is correct.
-- **Database creation or migration is denied:** Grant the current Windows account permission to create databases and change the target database, or ask your SQL Server administrator to create the database and grant access.
-- **A seeded account cannot sign in:** Confirm its matching `SeedUsers` password secret is configured, then restart the app. The seeder only creates missing accounts; changing a secret does not reset the password of an account that already exists.
-- **HTTPS certificate warning:** Run `dotnet dev-certs https --trust` and restart the browser.
+- **If you cannot connect to SQL Server:** Confirm the SQL Server service is running and that the connection string's server/instance name is correct.
+- **If the database creation or migration is denied:** Grant the current Windows account permission to create databases and change the target database, or ask your SQL Server administrator to create the database and grant access.
+- **If a seeded account cannot sign in:** Confirm its matching `SeedUsers` password secret is configured, then restart the app. The seeder only creates missing accounts; changing a secret does not reset the password of an account that already exists.
+- **An HTTPS certificate warning:** Run `dotnet dev-certs https --trust` and restart the browser.
+
+## Other Resources:
+Figma Repo: https://www.figma.com/design/nTosk1nIOR1VIgQTn7maMy/DAA?m=auto&t=6tmPNo8c7GFrtKIT-1
+
