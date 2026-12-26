@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "D:\\Self Projects\\learningc#\\PADAYON\\PADAYON\\PADAYON\\PADAYON.csproj": {}
+    "C:\\Users\\Dom Aquino\\Documents\\AppDev\\PADAYON\\PADAYON\\PADAYON.csproj": {}
   },
   "projects": {
-    "D:\\Self Projects\\learningc#\\PADAYON\\PADAYON\\PADAYON\\PADAYON.csproj": {
+    "C:\\Users\\Dom Aquino\\Documents\\AppDev\\PADAYON\\PADAYON\\PADAYON.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\Self Projects\\learningc#\\PADAYON\\PADAYON\\PADAYON\\PADAYON.csproj",
+        "projectUniqueName": "C:\\Users\\Dom Aquino\\Documents\\AppDev\\PADAYON\\PADAYON\\PADAYON.csproj",
         "projectName": "PADAYON",
-        "projectPath": "D:\\Self Projects\\learningc#\\PADAYON\\PADAYON\\PADAYON\\PADAYON.csproj",
-        "packagesPath": "C:\\Users\\Joshua\\.nuget\\packages\\",
-        "outputPath": "D:\\Self Projects\\learningc#\\PADAYON\\PADAYON\\PADAYON\\obj\\",
+        "projectPath": "C:\\Users\\Dom Aquino\\Documents\\AppDev\\PADAYON\\PADAYON\\PADAYON.csproj",
+        "packagesPath": "C:\\Users\\Dom Aquino\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\Dom Aquino\\Documents\\AppDev\\PADAYON\\PADAYON\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Joshua\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\Dom Aquino\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -39,7 +39,7 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.400"
+        "SdkAnalysisLevel": "11.0.100"
       },
       "frameworks": {
         "net10.0": {
@@ -64,7 +64,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.101/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",
