@@ -96,6 +96,31 @@
         '#annFormDialog input[name="__RequestVerificationToken"]'
     ).value;
 
+    let enrollmentSettings = null;
+
+    async function enrollmentRequest(url, method = 'GET', data = null) {
+        const options = {
+            method: method,
+            headers: {
+                'RequestVerificationToken': announcementToken
+            }
+        };
+
+        if (data) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(data);
+        }
+
+        const response = await fetch(url, options);
+
+        if (!response.ok) {
+            const details = await response.text();
+            throw new Error(`Enrollment settings request failed (${response.status}): ${details}`);
+        }
+
+        return await response.json();
+    }
+
     async function announcementRequest(url, method = 'GET', data = null) {
         const options = {
             method: method,
@@ -416,26 +441,69 @@
         calGrid.innerHTML = h;
     })();
 
-    function saveTerm(e) {
-        e.preventDefault();
-        MockApp.setAcademicTerm(regSem.value, regSy.value);
-        render();
+    function updateEnrollmentControls() {
+        if (me.role !== 'registrar' || !enrollmentSettings) return;
+
+        regSem.value = enrollmentSettings.currentSemester;
+        regSy.value = enrollmentSettings.currentSchoolYear;
+        enrollLabel.textContent = enrollmentSettings.enrollmentOpen ? 'OPEN' : 'CLOSED';
     }
 
-    function setEnroll(v) {
-        MockApp.setEnrollmentOpen(v);
-        render();
+    async function loadEnrollmentSettings() {
+        try {
+            enrollmentSettings = await enrollmentRequest('/EnrollmentSettings/Current');
+            updateEnrollmentControls();
+        } catch (error) {
+            console.error(error);
+            alert('Unable to load enrollment settings.');
+        }
+    }
+
+    async function saveTerm(e) {
+        e.preventDefault();
+
+        try {
+            enrollmentSettings = await enrollmentRequest(
+                '/EnrollmentSettings/UpdateTerm',
+                'POST',
+                {
+                    semester: regSem.value,
+                    academicYear: regSy.value
+                }
+            );
+
+            updateEnrollmentControls();
+            alert('Academic term updated successfully.');
+        } catch (error) {
+            console.error(error);
+            alert('Unable to update academic term.');
+        }
+    }
+
+    async function setEnroll(v) {
+        try {
+            enrollmentSettings = await enrollmentRequest(
+                '/EnrollmentSettings/SetEnrollment',
+                'POST',
+                {
+                    isOpen: v
+                }
+            );
+
+            updateEnrollmentControls();
+            alert(v ? 'Enrollment is now OPEN.' : 'Enrollment is now CLOSED.');
+        } catch (error) {
+            console.error(error);
+            alert('Unable to update enrollment period.');
+        }
     }
 
     function render() {
-        const state = MockApp.getState();
         staffBanner.textContent = `${MockApp.formatFullName(me)} (${me.role.toUpperCase()})`;
 
         if (me.role === 'registrar') {
             registrarOnlyBox.style.display = 'block';
-            regSem.value = state.currentSemester;
-            regSy.value = state.currentSchoolYear;
-            enrollLabel.textContent = state.enrollmentOpen ? 'OPEN' : 'CLOSED';
+            updateEnrollmentControls();
         }
 
         loadActiveTickets();
@@ -443,6 +511,6 @@
     }
 
     render();
-
+    loadEnrollmentSettings();
 </script>
 }

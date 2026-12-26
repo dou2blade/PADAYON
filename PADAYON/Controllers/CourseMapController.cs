@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using PADAYON.Data;
 using PADAYON.Models;
 using PADAYON.ViewModels;
+using System.Security.Claims;
 
 namespace PADAYON.Controllers;
 
@@ -56,6 +57,123 @@ public class CourseMapController : ControllerBase
         });
 
         return Ok(result);
+    }
+
+        [HttpGet("student-statuses")]
+    public async Task<IActionResult> GetStudentStatuses()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var student = await _context.StudentRecords
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.UserId == userId);
+
+        if (student == null)
+            return NotFound("Student record not found.");
+
+        var programCode = student.ProgramCode;
+
+        var courses = await _context.Courses
+            .AsNoTracking()
+            .Where(c => c.ProgramCode == programCode)
+            .Select(c => c.CourseCode)
+            .ToListAsync();
+
+        var records = await _context.StudentCourseStatuses
+            .AsNoTracking()
+            .Where(s => s.UserId == userId &&
+                        s.ProgramCode == programCode)
+            .ToListAsync();
+
+        var passed = records
+            .Where(s => s.Status == "Passed")
+            .Select(s => s.CourseCode.ToUpperInvariant())
+            .ToHashSet();
+
+        var failed = records
+            .Where(s => s.Status == "Failed")
+            .Select(s => s.CourseCode.ToUpperInvariant())
+            .ToHashSet();
+
+        var settings = await _context.EnrollmentSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == 1);
+
+        var enrolled = new HashSet<string>();
+
+        if (settings != null)
+        {
+            var enrolledCodes = await (
+                from enrollment in _context.Enrollments.AsNoTracking()
+                join offering in _context.CourseOfferings.AsNoTracking()
+                    on enrollment.OfferingID equals offering.OfferingID
+                where enrollment.UserId == userId
+                    && offering.ProgramCode == programCode
+                    && offering.AcademicYear == settings.CurrentSchoolYear
+                    && offering.Semester == settings.CurrentSemester
+                select offering.CourseCode
+            ).ToListAsync();
+
+            enrolled = enrolledCodes
+                .Select(c => c.ToUpperInvariant())
+                .ToHashSet();
+        }
+
+        var prerequisites = await _context.CoursePrerequisites
+            .AsNoTracking()
+            .Where(p => p.ProgramCode == programCode)
+            .ToListAsync();
+
+        var results = courses.Select(course =>
+        {
+            var code = course.ToUpperInvariant();
+
+            if (passed.Contains(code))
+                return new { courseCode = course, status = "PASSED", reason = "Subject Passed" };
+
+            if (enrolled.Contains(code))
+                return new { courseCode = course, status = "TAKING", reason = "Currently Enrolled" };
+
+            var prereqs = prerequisites
+                .Where(p => p.CourseCode == course)
+                .Select(p => p.PrerequisiteCourseCode)
+                .ToList();
+
+            var failedPrereqs = prereqs
+                .Where(p => failed.Contains(p.ToUpperInvariant()))
+                .ToList();
+
+            if (failedPrereqs.Count > 0)
+                return new { courseCode = course, status = "BLOCKED", reason = $"Prerequisite failed: {string.Join(", ", failedPrereqs)}" };
+
+            var missing = prereqs
+                .Where(p => !passed.Contains(p.ToUpperInvariant()))
+                .ToList();
+
+            if (missing.Count > 0)
+                return new { courseCode = course, status = "BLOCKED", reason = $"Prerequisite not yet passed: {string.Join(", ", missing)}" };
+
+            if (failed.Contains(code))
+                return new { courseCode = course, status = "ELIGIBLE", reason = "Failed previously - Eligible to retake" };
+
+            return new
+            {
+                courseCode = course,
+                status = "ELIGIBLE",
+                reason = prereqs.Count > 0
+                    ? $"Prerequisites passed: {string.Join(", ", prereqs)}"
+                    : "No prerequisites"
+            };
+        });
+
+        return Ok(new
+        {
+            programCode,
+            statuses = results
+        });
     }
 
     [HttpPost]

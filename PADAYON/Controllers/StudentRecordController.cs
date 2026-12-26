@@ -106,14 +106,174 @@ public class StudentRecordController : ControllerBase
                 Semester = s.Semester ?? "",
                 RemovedFromProgram = true
             });
+        var settings = await _context.EnrollmentSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == 1);
+
+        var enrolledCourseCodes = new List<string>();
+
+        if (settings != null)
+        {
+            enrolledCourseCodes = await (
+                from enrollment in _context.Enrollments.AsNoTracking()
+                join offering in _context.CourseOfferings.AsNoTracking()
+                    on enrollment.OfferingID equals offering.OfferingID
+                where enrollment.UserId == userId
+                    && offering.ProgramCode == student.ProgramCode
+                    && offering.AcademicYear == settings.CurrentSchoolYear
+                    && offering.Semester == settings.CurrentSemester
+                select offering.CourseCode
+            ).ToListAsync();
+        }
 
         return Ok(new
         {
             Courses = courses.Concat(historicalCourses),
-            Statuses = statuses
+            Statuses = statuses,
+            EnrolledCourseCodes = enrolledCourseCodes
         });
     }
 
+    [ValidateAntiForgeryToken]
+    [HttpPost("{userId}/courses/{courseCode}/enroll")]
+    public async Task<IActionResult> EnrollStudent(
+        string userId,
+        string courseCode)
+    {
+        var student = await _context.StudentRecords
+            .FirstOrDefaultAsync(s => s.UserId == userId);
+
+        if (student == null)
+            return NotFound("Student record not found.");
+
+        courseCode = courseCode.Trim().ToUpperInvariant();
+
+        var courseExists = await _context.Courses.AnyAsync(c =>
+            c.ProgramCode == student.ProgramCode &&
+            c.CourseCode == courseCode);
+
+        if (!courseExists)
+            return NotFound("Course not found in the student's program.");
+
+        var settings = await _context.EnrollmentSettings
+            .FirstOrDefaultAsync(s => s.Id == 1);
+
+        if (settings == null)
+        {
+            settings = new EnrollmentSettings
+            {
+                Id = 1,
+                CurrentSemester = "1st Semester",
+                CurrentSchoolYear = "2026-2027",
+                EnrollmentOpen = false
+            };
+
+            _context.EnrollmentSettings.Add(settings);
+            await _context.SaveChangesAsync();
+        }
+
+        var offering = await _context.CourseOfferings
+            .FirstOrDefaultAsync(o =>
+                o.ProgramCode == student.ProgramCode &&
+                o.CourseCode == courseCode &&
+                o.AcademicYear == settings.CurrentSchoolYear &&
+                o.Semester == settings.CurrentSemester);
+
+        if (offering == null)
+        {
+            offering = new CourseOffering
+            {
+                ProgramCode = student.ProgramCode,
+                CourseCode = courseCode,
+                AcademicYear = settings.CurrentSchoolYear,
+                Semester = settings.CurrentSemester,
+                AvailabilityStatus = "Available"
+            };
+
+            _context.CourseOfferings.Add(offering);
+            await _context.SaveChangesAsync();
+        }
+
+       var alreadyEnrolled = await _context.Enrollments.AnyAsync(e =>
+       e.UserId == userId &&
+       e.OfferingID == offering.OfferingID);
+
+        if (alreadyEnrolled)
+            return Conflict("Student is already enrolled in this course.");
+
+        var existingStatus = await _context.StudentCourseStatuses
+            .FirstOrDefaultAsync(s =>
+                s.UserId == userId &&
+                s.ProgramCode == student.ProgramCode &&
+                s.CourseCode == courseCode);
+
+        if (existingStatus != null)
+            _context.StudentCourseStatuses.Remove(existingStatus);
+
+        _context.Enrollments.Add(new Enrollment
+        {
+            UserId = userId,
+            OfferingID = offering.OfferingID
+        });
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Student enrolled successfully." });
+    }
+
+    [ValidateAntiForgeryToken]
+    [HttpDelete("{userId}/courses/{courseCode}/enroll")]
+    public async Task<IActionResult> UnenrollStudent(
+        string userId,
+        string courseCode)
+    {
+        var student = await _context.StudentRecords
+            .FirstOrDefaultAsync(s => s.UserId == userId);
+
+        if (student == null)
+            return NotFound("Student record not found.");
+
+        courseCode = courseCode.Trim().ToUpperInvariant();
+
+        var settings = await _context.EnrollmentSettings
+            .FirstOrDefaultAsync(s => s.Id == 1);
+
+        if (settings == null)
+            return BadRequest("Enrollment term settings have not been configured.");
+
+        var offering = await _context.CourseOfferings
+            .FirstOrDefaultAsync(o =>
+                o.ProgramCode == student.ProgramCode &&
+                o.CourseCode == courseCode &&
+                o.AcademicYear == settings.CurrentSchoolYear &&
+                o.Semester == settings.CurrentSemester);
+
+        if (offering == null)
+            return NotFound("Course offering not found.");
+
+        var enrollment = await _context.Enrollments
+            .FirstOrDefaultAsync(e =>
+                e.UserId == userId &&
+                e.OfferingID == offering.OfferingID);
+
+        if (enrollment == null)
+            return NotFound("Student is not enrolled in this course.");
+
+        var existingStatus = await _context.StudentCourseStatuses
+            .FirstOrDefaultAsync(s =>
+                s.UserId == userId &&
+                s.ProgramCode == student.ProgramCode &&
+                s.CourseCode == courseCode);
+
+        if (existingStatus != null)
+            _context.StudentCourseStatuses.Remove(existingStatus);
+
+        _context.Enrollments.Remove(enrollment);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Student unenrolled successfully." });
+    }
+
+    [ValidateAntiForgeryToken]
     [HttpPut("{userId}")]
     public async Task<IActionResult> UpdateStudent(
         string userId,
@@ -145,6 +305,7 @@ public class StudentRecordController : ControllerBase
         return Ok(new { message = "Student record updated successfully." });
     }
 
+    [ValidateAntiForgeryToken]
     [HttpPut("{userId}/courses/{courseCode}/status")]
     public async Task<IActionResult> UpdateCourseStatus(
         string userId,
@@ -207,5 +368,35 @@ public class StudentRecordController : ControllerBase
         await _context.SaveChangesAsync();
 
         return Ok(new { message = "Course status updated successfully." });
+    }
+
+    [ValidateAntiForgeryToken]
+    [HttpDelete("{userId}/courses/{courseCode}/status")]
+    public async Task<IActionResult> ClearCourseStatus(
+        string userId,
+        string courseCode)
+    {
+        var student = await _context.StudentRecords
+            .FirstOrDefaultAsync(s => s.UserId == userId);
+
+        if (student == null)
+            return NotFound("Student record not found.");
+
+        courseCode = courseCode.Trim().ToUpperInvariant();
+
+        var existing = await _context.StudentCourseStatuses
+            .FirstOrDefaultAsync(s =>
+                s.UserId == userId &&
+                s.ProgramCode == student.ProgramCode &&
+                s.CourseCode == courseCode);
+
+        if (existing == null)
+            return NotFound("Course status not found.");
+
+        _context.StudentCourseStatuses.Remove(existing);
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Course status cleared successfully." });
     }
 }

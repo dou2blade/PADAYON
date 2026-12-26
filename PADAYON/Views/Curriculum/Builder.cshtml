@@ -69,23 +69,6 @@
         if (selected && ts.includes(selected)) cSem.value = selected;
     }
 
-    function getCourseTag(student, course, allCourses) {
-        if (!student) return null;
-        const ev = MockApp.evaluateCourseNode(student, course, allCourses);
-        const status = (ev.status || '').toUpperCase();
-        const statusClasses = {
-            PASSED: 'node-status-passed',
-            TAKING: 'node-status-taking',
-            BLOCKED: 'node-status-blocked',
-            ELIGIBLE: 'node-status-eligible'
-        };
-        return {
-            status,
-            reason: ev.reason || '',
-            cls: statusClasses[status]|| ''
-        };
-    }
-
     async function renderMap() {
         const prog = progPicker.value;
 
@@ -96,7 +79,35 @@
                 throw new Error('Unable to load curriculum courses.');
             }
 
-            const courses = await response.json();
+            let courses = await response.json();
+
+            let studentStatuses = new Map();
+
+            if (!isStaff) {
+                const statusResponse = await fetch('/api/course-map/student-statuses');
+
+                if (!statusResponse.ok) {
+                    throw new Error('Unable to load student course statuses.');
+                }
+
+                const statusData = await statusResponse.json();
+
+                progPicker.value = statusData.programCode;
+
+                const studentCourseResponse = await fetch(
+                    `/api/course-map/${encodeURIComponent(statusData.programCode)}`
+                );
+
+                if (!studentCourseResponse.ok) {
+                    throw new Error('Unable to load your program curriculum.');
+                }
+
+                courses = await studentCourseResponse.json();
+
+                studentStatuses = new Map(
+                    statusData.statuses.map(s => [s.courseCode, s])
+                );
+            }
 
             let html = '';
 
@@ -111,6 +122,7 @@
                     html += `<div class="semester-col">
                         <div class="semester-title">${sem}</div>
                         ${list.map(c => {
+                            const tag = !isStaff ? studentStatuses.get(c.code) : null;
                             const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
 
                             return `<div class="node-card" onclick='pickNode(${safeJson})'>
@@ -118,6 +130,7 @@
                                     <strong>${c.code} - ${c.name}</strong>
                                     <small>${c.type || 'LEC'} • ${Number(c.units || 0)} unit(s) • Prereq: ${c.prereq || 'None'}</small>
                                 </div>
+                                    ${tag ? `<span class="course-status node-status-${tag.status.toLowerCase()}" title="${tag.reason}">${tag.status}</span>` : ''}
                             </div>`;
                         }).join('')}
                         ${isStaff ? `<button type="button" class="btn-add-node" onclick="newNode(${y},'${sem}')">+ Add Course</button>` : ''}

@@ -1,5 +1,7 @@
 @{ ViewData["Title"] = "Student Record Editor"; }
 
+@Html.AntiForgeryToken()
+
 <h1>Student Search & Record Editor</h1>
 <form onsubmit="findStudent(event)" style="margin-bottom:14px;">
     <input id="qInput" placeholder="Student No. (e.g. 2024-00481-MN-0)" required />
@@ -37,11 +39,15 @@
 
     const put = (url, body) => request(url, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'RequestVerificationToken': document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            ).value
+        },
         body: JSON.stringify(body)
     });
 
-    // Runs an action and shows any error in an alert
     async function run(action) {
         try { await action(); }
         catch (err) { alert(err.message); }
@@ -78,26 +84,66 @@
 
     async function loadCourses() {
         const data = await request(`${api}/${encodeURIComponent(current.userId)}/courses`);
-        const tags = new Map(data.statuses.map(s => [s.courseCode, s.status]));
+        const tags = new Map(data.statuses.map(s => [s.courseCode.toUpperCase(), s.status]));
+        const enrolled = new Set(data.enrolledCourseCodes.map(code => code.toUpperCase()));
         coursesBody.innerHTML = data.courses.map(c => `<tr>
             <td>${esc(c.courseCode)} ${c.removedFromProgram ? '<small>(Snapshot)</small>' : ''}</td>
             <td>${esc(c.title)}</td>
-            <td>${esc((tags.get(c.courseCode) || 'NONE').toUpperCase())}</td>
-            <td>NO</td>
+            <td>${enrolled.has(c.courseCode.toUpperCase()) ? 'TAKING' : esc((tags.get(c.courseCode.toUpperCase()) || 'NONE').toUpperCase())}</td>
+            <td>${data.enrolledCourseCodes.some(code => code.toUpperCase() === c.courseCode.toUpperCase()) ? 'YES' : 'NO'}</td>
             <td>
                 <button type="button" data-code="${esc(c.courseCode)}" data-status="Passed">Passed</button>
                 <button type="button" data-code="${esc(c.courseCode)}" data-status="Failed">Failed</button>
-                <button type="button" data-enroll>Enroll</button>
-                <button type="button" data-enroll>Unenroll</button>
+                <button type="button" data-clear-status="true" data-code="${esc(c.courseCode)}">Clear Status</button>
+                <button type="button" data-enroll="enroll" data-code="${esc(c.courseCode)}">Enroll</button>
+                <button type="button" data-enroll="unenroll" data-code="${esc(c.courseCode)}">Unenroll</button>
             </td>
         </tr>`).join('');
     }
 
     coursesBody.addEventListener('click', e => {
-        if (e.target.closest('button[data-enroll]')) {
-            alert('Enrollment is not connected to the server yet.');
-            return;
-        }
+    const clearBtn = e.target.closest('button[data-clear-status]');
+    if (clearBtn) {
+        run(async () => {
+            await request(
+                `${api}/${encodeURIComponent(current.userId)}/courses/${encodeURIComponent(clearBtn.dataset.code)}/status`,
+                {
+                    method: 'DELETE',
+                    headers: {
+                        'RequestVerificationToken': document.querySelector(
+                            'input[name="__RequestVerificationToken"]'
+                        ).value
+                    }
+                }
+            );
+
+            await loadCourses();
+        });
+        return;
+    }
+    const enrollBtn = e.target.closest('button[data-enroll]');
+    if (enrollBtn) {
+        run(async () => {
+            const userId = encodeURIComponent(current.userId);
+            const courseCode = encodeURIComponent(enrollBtn.dataset.code);
+            const isEnrolling = enrollBtn.dataset.enroll === 'enroll';
+
+            await request(
+                `${api}/${userId}/courses/${courseCode}/enroll`,
+                {
+                    method: isEnrolling ? 'POST' : 'DELETE',
+                    headers: {
+                        'RequestVerificationToken': document.querySelector(
+                            'input[name="__RequestVerificationToken"]'
+                        ).value
+                    }
+                }
+            );
+
+            await loadCourses();
+        });
+        return;
+    }
         const btn = e.target.closest('button[data-code]');
         if (!btn) return;
         run(async () => {
