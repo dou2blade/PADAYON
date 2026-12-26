@@ -1,0 +1,95 @@
+@{ ViewData["Title"] = "My Subjects"; }
+
+<div class="dash-header">
+    <h1>SUBJECT RECORDS</h1>
+    <p id="subjectsSummary"></p>
+</div>
+
+<div class="dash-card subjects-card">
+    <h3 class="card-title">Current Subjects (Taking)</h3>
+    <div class="table-layout">
+        <table class="subjects-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Subject Name</th>
+                    <th>Term</th>
+                    <th>Units</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="currentSubjectsBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="dash-card subjects-card">
+    <h3 class="card-title">Previously Taken Subjects</h3>
+    <div class="table-layout">
+        <table class="subjects-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Subject Name</th>
+                    <th>Term</th>
+                    <th>Units</th>
+                    <th>Record</th>
+                </tr>
+            </thead>
+            <tbody id="previousSubjectsBody"></tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+
+    async function renderSubjects() {
+        try {
+            const data = await PadayonApi.request('/api/portal/subjects');
+            const student = data.student;
+            const courses = data.courses;
+            const fullName = [student.firstName, student.middleName, student.lastName]
+                .filter(Boolean).join(' ');
+            subjectsSummary.textContent =
+                `${fullName} (${student.studentNumber}) — ${student.programCode}`;
+
+            const currentRows = courses.filter(course => course.isEnrolled);
+            currentSubjectsBody.innerHTML = currentRows.length
+                ? currentRows.map(course => `<tr>
+                    <td><strong>${escapeHtml(course.code)}</strong></td>
+                    <td>${escapeHtml(course.name)}</td>
+                    <td>${escapeHtml(course.semester)}</td>
+                    <td>${course.units}</td>
+                    <td><span class="course-status status-taking">TAKING</span></td>
+                </tr>`).join('')
+                : '<tr><td colspan="5"><small>No current subjects enrolled.</small></td></tr>';
+
+            const previousRows = courses.filter(course =>
+                course.recordTag === 'PASSED' || course.recordTag === 'FAILED');
+            previousSubjectsBody.innerHTML = previousRows.length
+                ? previousRows.map(course => {
+                    const isPassed = course.recordTag === 'PASSED';
+                    const record = isPassed && student.isTransferee ? 'PASSED (CREDITED)' : course.recordTag;
+                    return `<tr>
+                        <td><strong>${escapeHtml(course.code)}</strong>${course.removedFromProgram ? ' <small>(Snapshot)</small>' : ''}</td>
+                        <td>${escapeHtml(course.name)}</td>
+                        <td>${escapeHtml(course.semester)}</td>
+                        <td>${course.units}</td>
+                        <td><span class="course-status ${isPassed ? 'status-passed' : 'status-failed'}">${record}</span></td>
+                    </tr>`;
+                }).join('')
+                : '<tr><td colspan="5"><small>No previous subject records.</small></td></tr>';
+        } catch (error) {
+            subjectsSummary.textContent = error.message;
+            currentSubjectsBody.replaceChildren();
+            previousSubjectsBody.replaceChildren();
+        }
+    }
+
+    renderSubjects();
+</script>
+}

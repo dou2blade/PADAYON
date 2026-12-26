@@ -1,0 +1,95 @@
+@{ ViewData["Title"] = "About PADAYON"; }
+
+<div class="about-container">
+
+    <div class="about-sticky-bg" aria-hidden="true">
+        <div class="about-bg-layer active" data-for="who-we-are" style="background-image: url('/images/coworking2.jpg');"></div>
+        <div class="about-bg-layer" data-for="mission" style="background-image: url('/images/freshgrads.jpg');"></div>
+        <div class="about-bg-layer" data-for="vision" style="background-image: url('/images/wideshot.jpg');"></div>
+        <div class="about-bg-tint"></div>
+    </div>
+
+    <div class="about-sections">
+        <section id="who-we-are" class="about-section">
+            <div class="about-section-inner">
+                <div class="dash-header">
+                    <h1>ABOUT PADAYON</h1>
+                </div>
+                <div class="dash-card">
+                    <h3 class="card-title">Who We Are</h3>
+                    <p>We are a team of Computer Science students dedicated to bringing clarity to the complex academic journey. Our platform simplifies curriculum navigation so you can focus on what matters most, learning.</p>
+                </div>
+            </div>
+            <a href="#mission" class="scroll-hint">Our Mission ↓</a>
+        </section>
+
+        <section id="mission" class="about-section">
+            <div class="about-section-inner wide">
+                <div class="dash-header">
+                    <h1>OUR MISSION</h1>
+                </div>
+
+                <div class="about-mission-grid">
+                    <div class="dash-card about-mission-panel">
+                        <h3 class="card-title">Empower Students</h3>
+                        <p>To give students full visibility over their academic progress and choices.</p>
+                    </div>
+
+                    <div class="dash-card about-mission-panel">
+                        <h3 class="card-title">Optimize Academic Progress</h3>
+                        <p>To eliminate administrative confusion and prevent unexpected graduation delays.</p>
+                    </div>
+
+                    <div class="dash-card about-mission-panel">
+                        <h3 class="card-title">Foster a Supportive Community</h3>
+                        <p>To build strategic tools that promote academic recovery and resilience.</p>
+                    </div>
+                </div>
+            </div>
+            <a href="#vision" class="scroll-hint">Our Vision ↓</a>
+        </section>
+
+        <section id="vision" class="about-section">
+            <div class="about-section-inner">
+                <div class="dash-header">
+                    <h1>OUR VISION</h1>
+                </div>
+                <div class="about-stack">
+                    <div class="dash-card">
+                        <h3 class="card-title">Visual Predictive Roadmap</h3>
+                        <p id="vision-quote">Our vision for PADAYON is a holistic, better planned academic ecosystem. We aim to clear the hurdles of curriculum tracking, turning static grade records into predictive, actionable visual roadmaps for students.</p>
+                    </div>
+
+                    <div class="dash-card about-cta">
+                        <h3 class="card-title">Join the Movement</h3>
+                        <p>Join us! Your feedback helps us improve. Share your user experience, map your curriculum, and participate in building a more connected student community!</p>
+                    </div>
+                </div>
+            </div>
+            <a href="#who-we-are" class="scroll-hint">Back ↑</a>
+        </section>
+        
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const layers = document.querySelectorAll('.about-bg-layer');
+        const sections = document.querySelectorAll('.about-section');
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.id;
+                    layers.forEach(layer => {
+                        layer.classList.toggle('active', layer.dataset.for === id);
+                    });
+                }
+            });
+        }, { threshold: 0.45 });
+
+        sections.forEach(sec => observer.observe(sec));
+    })();
+</script>
+}

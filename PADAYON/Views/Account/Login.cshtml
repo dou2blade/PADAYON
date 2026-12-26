@@ -1,0 +1,47 @@
+@model PADAYON.Models.LoginViewModel
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" /><title>Student Login - PADAYON</title>
+    <link rel="stylesheet" href="~/css/global.css" />
+    <link rel="stylesheet" href="~/css/auth.css" />
+    <link rel="preload" as="image" href="/images/120years.jpg" />
+    <link rel="preload" as="image" href="/images/pylon2022.png" />
+    <link rel="preload" as="image" href="/images/wideshot.jpg" />
+</head>
+
+<body>
+    <div class="container">
+        <div class="left-slider">
+            <div class="slide" style="background-image: url('/images/120years.jpg')"></div>
+            <div class="slide" style="background-image: url('/images/pylon2022.png')"></div>
+            <div class="slide" style="background-image: url('/images/wideshot.jpg')"></div>
+            <div class="left-overlay"></div>
+        </div>
+
+        <section class="right-panel">
+            <div class="tab-buttons">
+                    <a href="#" class="tab active">Student Login</a>
+                    <a href="/Account/AdminLogin" class="tab">CCIS Admins</a>
+            </div>
+
+            <div class="form-wrapper">
+                <h1>STUDENT LOGIN</h1>
+                <p class="subtitle">Enter your verified student credentials</p>
+                <p class="subtitle" id="student-note">If you can't login, get your credentials from your university administrators</p>
+                <form asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" style="color: red; margin-bottom: 12px;"></div>
+                    <input asp-for="Email" type="email" placeholder="Student email" required />
+                    <input asp-for="Password" type="password" placeholder="Password" required />
+                    <button type="submit" class="submit-btn">SIGN IN</button>
+                    <div class="bottom-text">
+                        <p>A Registered Admin? <a href="/Account/AdminLogin">← Go to Admin Login</a></p>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

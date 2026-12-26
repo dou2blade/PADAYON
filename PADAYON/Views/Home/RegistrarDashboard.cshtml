@@ -1,0 +1,350 @@
+@{ ViewData["Title"] = "Staff Dashboard"; }
+
+<div class="dashboard-layout">
+    <div class="dashboard-main">
+        <div class="dash-header">
+            <h1>STAFF DASHBOARD</h1>
+            <h2 id="staffBanner"></h2>
+        </div>
+        <nav class="staff-nav">
+            <a class="section-link" href="/Home/StudentRecord">Student Search & Editor</a>
+            <a class="section-link" href="/Curriculum/Builder">Program Builder (BSCS / BSIT)</a>
+        </nav>
+
+        <div id="registrarOnlyBox" class="dash-card registrar">
+            <h3 class="card-title">Term & Enrollment Period (Registrar-Only)</h3>
+            <form onsubmit="saveTerm(event)" class='term-form'>
+                <select id="regSem">
+                    <option>1st Semester</option>
+                    <option>2nd Semester</option>
+                    <option>Summer Term (OJT)</option>
+                </select>
+                <input id="regSy" placeholder="e.g., 2025-2026" required />
+                <button type="submit" class="btn-profile-primary">UPDATE TERM</button>
+            </form>
+            <div class="enroll-bar">
+                <strong class="info-label">Enrollment:</strong> 
+                <span id="enrollLabel" class="course-status"></span>
+                <button type="button" class="btn-profile-secondary" onclick="setEnroll(true)">OPEN</button>
+                <button type="button" class="btn-profile-secondary" onclick="setEnroll(false)">CLOSE</button>
+            </div>
+        </div>
+
+        <div class="dash-card registrar">
+            <h3 class="card-title">Ticket Log</h3>
+            <div class="staff-toolbar">
+                <button type="button" class="btn-profile-primary" onclick="openTicketsModal()">VIEW ALL TICKETS</button>
+                <button type="button" class="btn-profile-secondary" onclick="openTicketArchiveModal()">TICKET ARCHIVE</button>
+            </div>
+            <div id="topTickets"></div>
+        </div>
+    </div>
+
+    <aside class="dashboard-sidebar">
+        <div class="dash-card">
+            <h3 class="card-title">School Calendar</h3>
+            <div class="mini-calendar">
+                <div class="cal-header" id="cal-month-year"></div>
+                <div class="cal-grid" id="cal-days"></div>
+            </div>
+        </div>
+
+        <div class="dash-card">
+            <h3 class="card-title">Announcements</h3>
+            <div class="staff-toolbar">
+                <button type="button" class="btn-profile-primary staff" onclick="openAnnFormModal()">+ New</button>
+                <button type="button" class="btn-profile-secondary staff" onclick="openAnnArchive()">Archive</button>
+            </div>
+            <div id="annList"></div>
+        </div>
+    </aside>
+</div>
+
+<dialog id="allTicketsDialog" class="profile-dialog" style="width: 700px; max-width: 95vw;">
+    <h3>All Active Tickets</h3>
+    <div id="allTicketsBody"></div>
+    <div class="dialog-actions">
+        <button type="button" class="btn-profile-secondary staff" onclick="allTicketsDialog.close()">Close</button>
+    </div>
+</dialog>
+
+<dialog id="ticketArchiveDialog"  class="profile-dialog" style="width: 700px; max-width: 95vw;">
+    <h3>Resolved Ticket Archive</h3>
+    <div id="ticketArchiveBody"></div>
+    <div class="dialog-actions">
+        <button type="button" class="btn-profile-secondary" onclick="ticketArchiveDialog.close()">Close</button>
+    </div>
+</dialog>
+
+<dialog id="annFormDialog" class="profile-dialog">
+    <form onsubmit="saveAnn(event)" style="display: flex; flex-direction: column; gap: 8px;">
+        <h3 id="annModalTitle">New Announcement</h3>
+        <input type="hidden" id="annId" />
+        <label>Title *
+            <input id="annTitle" placeholder="Title" required />
+        </label>
+        <label>Body *
+            <textarea id="annBody" rows="3" placeholder="Body" required></textarea>
+        </label>
+        <div class="dialog-actions">
+            <button type="submit" class="btn-profile-primary">Save</button>
+            <button type="button" class="btn-profile-secondary" onclick="annFormDialog.close()">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="annArchiveDialog" class="profile-dialog" style="width: 600px; max-width: 95vw;">
+    <h3>Archived Announcements</h3>
+    <div id="annArchiveBody"></div>
+    <div class="dialog-actions">
+        <button type="button" class="btn-profile-secondary" onclick="annArchiveDialog.close()">Close</button>
+    </div>
+</dialog>
+
+@section Scripts {
+<script>
+    const isRegistrar = @(User.IsInRole("Registrar") ? "true" : "false");
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+    let activeAnnouncements = [];
+    let archivedAnnouncements = [];
+
+    function ticketHtml(ticket) {
+        const escalateButton = !isRegistrar
+            ? `<button type="button" data-ticket-action="escalate" data-id="${ticket.id}">Send to Registrar</button>`
+            : '';
+        const replies = ticket.replies.map(reply =>
+            `<p><small><strong>${escapeHtml(reply.author)}:</strong> ${escapeHtml(reply.text)}</small></p>`).join('');
+        return `<div class="ticket-card">
+            <div class="ticket-card-header">
+                <strong>${ticket.id} — ${escapeHtml(ticket.studentName)} (${escapeHtml(ticket.studentNumber)})</strong>
+            </div>
+            <p><strong>${escapeHtml(ticket.subject)}:</strong> ${escapeHtml(ticket.message)}</p>
+            ${replies}
+            <div class="ticket-reply-row">
+                <input data-reply-input="${ticket.id}" placeholder="Reply..." />
+                <button type="button" class="btn-profile-secondary" data-ticket-action="reply" data-id="${ticket.id}">Reply</button>
+                ${escalateButton}
+                <button type="button" class="btn-profile-primary" data-ticket-action="resolve" data-id="${ticket.id}">Resolve</button>
+            </div>
+        </div>`;
+    }
+
+    function bindTicketActions(container) {
+        container.querySelectorAll('[data-ticket-action]').forEach(button =>
+            button.addEventListener('click', () => handleTicketAction(button, container)));
+    }
+
+    async function handleTicketAction(button, container) {
+        const id = button.dataset.id;
+        const input = container.querySelector(`[data-reply-input="${id}"]`);
+        const text = input?.value.trim() || '';
+        const action = button.dataset.ticketAction;
+        if (action !== 'resolve' && action !== 'escalate' && !text) return;
+        try {
+            const options = action === 'resolve'
+                ? { method: 'POST' }
+                : {
+                    method: 'POST',
+                    body: JSON.stringify({ text: text || 'Requires registrar action.' })
+                };
+            await PadayonApi.request(`/api/tickets/${id}/${action === 'reply' ? 'replies' : action}`, options);
+            await render();
+            if (!allTicketsDialog.open) return;
+            await openTicketsModal();
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    async function render() {
+        try {
+            const [profile, term, tickets, announcements] = await Promise.all([
+                PadayonApi.request('/api/portal/me'),
+                PadayonApi.request('/api/portal/term'),
+                PadayonApi.request('/api/tickets/queue'),
+                PadayonApi.request('/api/announcements')
+            ]);
+            const fullName = [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ');
+            staffBanner.textContent = `${fullName} (${profile.role.toUpperCase()})`;
+            if (!isRegistrar) {
+                regSem.value = term.semester;
+                regSy.value = term.schoolYear;
+                enrollLabel.textContent = term.enrollmentOpen ? 'OPEN' : 'CLOSED';
+            }
+            topTickets.innerHTML = tickets.slice(0, 3).map(ticketHtml).join('') || '<small>No active tickets.</small>';
+            bindTicketActions(topTickets);
+
+            activeAnnouncements = announcements;
+            annList.innerHTML = activeAnnouncements.map(announcement => `
+                <div class="ticket-card">
+                    <div class="ticket-card-header">
+                        <strong>${escapeHtml(announcement.title)}</strong>
+                        <small>${new Date(announcement.publishedAt).toLocaleDateString()}</small>
+                    </div>
+                    <p>${escapeHtml(announcement.body)}</p>
+                    <div class="ticket-reply-row">
+                        <button type="button" class="btn-profile-secondary staff" data-ann-edit="${announcement.id}">Edit</button>
+                        <button type="button" class="btn-profile-secondary staff" data-ann-archive="${announcement.id}">Archive</button>
+                    </div>
+                </div>`).join('') || '<small>No announcements.</small>';
+            annList.querySelectorAll('[data-ann-edit]').forEach(button =>
+                button.addEventListener('click', () => editAnn(Number(button.dataset.annEdit))));
+            annList.querySelectorAll('[data-ann-archive]').forEach(button =>
+                button.addEventListener('click', () => setAnnouncementArchived(Number(button.dataset.annArchive), true)));
+        } catch (error) {
+            staffBanner.textContent = error.message;
+        }
+    }
+
+    async function saveTerm(e) {
+        e.preventDefault();
+        try {
+            await PadayonApi.request('/api/portal/term', {
+                method: 'PUT',
+                body: JSON.stringify({ semester: regSem.value, schoolYear: regSy.value })
+            });
+            await render();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function setEnroll(isOpen) {
+        try {
+            await PadayonApi.request('/api/portal/term/enrollment', {
+                method: 'PUT', body: JSON.stringify({ isOpen })
+            });
+            await render();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function openTicketsModal() {
+        try {
+            const tickets = await PadayonApi.request('/api/tickets/queue');
+            allTicketsBody.innerHTML = tickets.map(ticketHtml).join('') || '<p>None.</p>';
+            bindTicketActions(allTicketsBody);
+            if (!allTicketsDialog.open) allTicketsDialog.showModal();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function openTicketArchiveModal() {
+        try {
+            const resolved = await PadayonApi.request('/api/tickets/resolved');
+            ticketArchiveBody.innerHTML = resolved.map(ticket => `
+                <div class="ticket-card">
+                    <div class="ticket-card-header">
+                        <strong>${ticket.id} — ${escapeHtml(ticket.studentName)} (${escapeHtml(ticket.studentNumber)})</strong>
+                        <small>Resolved: ${new Date(ticket.resolvedAt).toLocaleString()}</small>
+                    </div>
+                    <p><strong>${escapeHtml(ticket.subject)}:</strong> ${escapeHtml(ticket.message)}</p>
+                    ${ticket.replies.map(reply => `<div><small><strong>${escapeHtml(reply.author)}:</strong> ${escapeHtml(reply.text)}</small></div>`).join('')}
+                </div>`).join('') || '<p>No resolved tickets yet.</p>';
+            ticketArchiveDialog.showModal();
+        } catch (error) { alert(error.message); }
+    }
+
+    function openAnnFormModal() {
+        annModalTitle.textContent = 'New Announcement';
+        annId.value = ''; annTitle.value = ''; annBody.value = '';
+        annFormDialog.showModal();
+    }
+
+    function editAnn(id) {
+        const announcement = activeAnnouncements.find(item => item.id === id);
+        if (!announcement) return;
+        annModalTitle.textContent = 'Edit Announcement';
+        annId.value = announcement.id;
+        annTitle.value = announcement.title;
+        annBody.value = announcement.body;
+        annFormDialog.showModal();
+    }
+
+    async function saveAnn(e) {
+        e.preventDefault();
+        try {
+            const id = annId.value;
+            await PadayonApi.request(id ? `/api/announcements/${id}` : '/api/announcements', {
+                method: id ? 'PUT' : 'POST',
+                body: JSON.stringify({ title: annTitle.value, body: annBody.value })
+            });
+            annFormDialog.close();
+            await render();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function setAnnouncementArchived(id, archived) {
+        try {
+            await PadayonApi.request(`/api/announcements/${id}/archive`, {
+                method: 'PATCH', body: JSON.stringify({ archived })
+            });
+            await render();
+            if (annArchiveDialog.open) await openAnnArchive();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function openAnnArchive() {
+        try {
+            archivedAnnouncements = await PadayonApi.request('/api/announcements?archived=true');
+            annArchiveBody.innerHTML = archivedAnnouncements.map(announcement => `
+                <div class="ticket-card">
+                    <div class="ticket-card-header">
+                        <strong>${escapeHtml(announcement.title)}</strong>
+                        <small>${new Date(announcement.publishedAt).toLocaleDateString()}</small>
+                    </div>
+                    <p>${escapeHtml(announcement.body)}</p>
+                    <div class="ticket-reply-row" style="justify-content: flex-end;">
+                        <button type="button" class="btn-profile-secondary" data-ann-restore="${announcement.id}">Restore</button>
+                    </div>
+                </div>`).join('') || '<p>Empty.</p>';
+            annArchiveBody.querySelectorAll('[data-ann-restore]').forEach(button =>
+                button.addEventListener('click', () =>
+                    setAnnouncementArchived(Number(button.dataset.annRestore), false)));
+            if (!annArchiveDialog.open) annArchiveDialog.showModal();
+        } catch (error) { alert(error.message); }
+    }
+
+    (function () {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const today = now.getDate();
+
+        const monthNames = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        ];
+        const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+        const headerEl = document.getElementById("cal-month-year");
+        const grid = document.getElementById("cal-days");
+
+        if (headerEl && grid) {
+            headerEl.textContent = `${monthNames[month]} ${year}`;
+            grid.innerHTML = "";
+
+            weekdays.forEach(day => {
+                const el = document.createElement("div");
+                el.className = "cal-weekday";
+                el.textContent = day;
+                grid.appendChild(el);
+            });
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                grid.appendChild(document.createElement("div"));
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const el = document.createElement("div");
+                el.className = "cal-day" + (day === today ? " cal-today" : "");
+                el.textContent = day;
+                grid.appendChild(el);
+            }
+        }
+    })();
+
+    render();
+</script>
+}

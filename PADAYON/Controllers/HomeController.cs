@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using PADAYON.Models;
 
 namespace PADAYON.Controllers;
@@ -10,6 +11,21 @@ public class HomeController : Controller
     {
         return View();
     }
+
+    [Authorize(Roles = "Student")]
+    public IActionResult Dashboard() => View();
+
+    [Authorize(Roles = "Admin,Registrar")]
+    public IActionResult RegistrarDashboard() => View();
+
+    [Authorize(Roles = "Admin,Registrar")]
+    public IActionResult StudentRecord() => View();
+
+    [Authorize(Roles = "Admin,Registrar")]
+    public IActionResult Archive() => View();
+
+    [Authorize]
+    public IActionResult About() => View();
 
     public IActionResult Privacy()
     {

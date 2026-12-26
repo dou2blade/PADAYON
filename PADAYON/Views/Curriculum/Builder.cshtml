@@ -1,0 +1,212 @@
+@{ ViewData["Title"] = "My Maps"; }
+
+<div class="dash-header">
+    <h1>Program Curriculum Builder</h1>
+</div>
+
+<p id="courseApiError" role="alert" hidden></p>
+
+<div class="builder-toolbar">
+    <div class="dash-card builder">
+        <label>PROGRAM: </label> 
+        <select id="progPicker" class="builder-select" onchange="renderMap()">
+            <option>BSCS</option>
+            <option>BSIT</option>
+        </select>
+    </div>
+</div>
+
+<div id="mapCanvas"></div>
+
+<dialog id="courseNodeDialog" class="profile-dialog">
+    <form onsubmit="saveNode(event)">
+        <h3 id="nodeDialogTitle">Course Node</h3>
+        <input type="hidden" id="cId" />
+        <label for="cYear">Year:<select id="cYear" onchange="syncSems()">
+            <option value="1">Year 1</option>
+            <option value="2">Year 2</option>
+            <option value="3">Year 3</option>
+            <option value="4">Year 4</option>
+        </select></label>
+
+        <label for="cSem">Semester:<select id="cSem"></select></label>
+        <label for="cUnits">Units:<input id="cUnits" type="number" min="0" max="5"/></label>
+        <label for="cCode">Code:<input id="cCode" placeholder="Code" required /></label>
+        <label for="cName">Name:<input id="cName" placeholder="Name" required /></label>
+        <label for="cType">Type:<select id="cType">
+            <option>LAB</option>
+            <option>LEC</option>
+        </select></label>
+        <label for="cPrereq">Prerequisite:<input id="cPrereq" placeholder="Prereq or None" /></label>
+        <div id="nodeFormActions" class="dialog-actions">
+            <button type="submit" id="saveNodeBtn" class="btn-builder-danger">Save Course</button>
+            <button type="button" id="delBtn" class="btn-profile-secondary" onclick="delNode()">Delete</button>
+            <button type="button" class="btn-profile-primary" onclick="courseNodeDialog.close()">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+<script>
+    const isStaff = @(User.IsInRole("Admin") || User.IsInRole("Registrar") ? "true" : "false");
+    const params = new URLSearchParams(location.search);
+    const courseApiError = document.getElementById('courseApiError');
+
+    function showCourseError(message = '') {
+        courseApiError.textContent = message;
+        courseApiError.hidden = !message;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
+    }
+
+    function termsForYear(y) {
+        const t = ['1st Semester', '2nd Semester'];
+        if (Number(y) === 3) t.push('Summer Term');
+        return t;
+    }
+
+    function syncSems(selected = null) {
+        const ts = termsForYear(cYear.value);
+        cSem.innerHTML = ts.map(x => `<option>${x}</option>`).join('');
+        if (selected && ts.includes(selected)) cSem.value = selected;
+    }
+
+    function getCourseTag(course) {
+        if (isStaff) return null;
+        const status = (course.status || '').toUpperCase();
+        const statusClasses = {
+            PASSED: 'node-status-passed',
+            TAKING: 'node-status-taking',
+            BLOCKED: 'node-status-blocked',
+            ELIGIBLE: 'node-status-eligible'
+        };
+        return {
+            status,
+            reason: course.reason || '',
+            cls: statusClasses[status]|| ''
+        };
+    }
+
+    async function renderMap() {
+        const prog = progPicker.value;
+        let courses;
+        showCourseError();
+        try {
+            courses = isStaff
+                ? await PadayonApi.request(`/api/programs/${encodeURIComponent(prog)}/courses`)
+                : (await PadayonApi.request('/api/portal/subjects')).courses;
+        } catch (error) {
+            mapCanvas.innerHTML = '';
+            showCourseError(error.message);
+            return;
+        }
+        let html = '';
+        for (let y = 1; y <= 4; y++) {
+            html += `<div class="dash-card builder-year-card"><h3 class="card-title year">Year ${y}</h3><div class="semester-grid">`;
+            termsForYear(y).forEach(sem => {
+                const list = courses.filter(c => Number(c.year) === y && c.semester === sem);
+                html += `<div class="semester-col">
+                    <div class="semester-title">${sem}</div>
+                    ${list.map(c => {
+                        const tag = getCourseTag(c);
+                        const safeJson = JSON.stringify(c).replace(/'/g, '\\u0027');
+                        return `<div class="node-card" onclick='pickNode(${safeJson})'>
+                            <div class="node-info">
+                                <strong>${escapeHtml(c.code)} - ${escapeHtml(c.name)}</strong>
+                                <small>${escapeHtml(c.type || 'LEC')} • ${Number(c.units || 0)} unit(s) • Prereq: ${escapeHtml(c.prerequisite || 'None')}</small>
+                            </div>
+                            ${tag ? `<span class="course-status ${tag.cls}" title="${escapeHtml(tag.reason)}">${tag.status}</span>` : ''}
+                        </div>`;
+                    }).join('')}
+                    ${isStaff ? `<button type="button" class="btn-add-node" onclick="newNode(${y},'${sem}')">+ Add Course</button>` : ''}
+                </div>`;
+            });
+            html += `</div></div>`;
+        }
+        mapCanvas.innerHTML = html;
+        syncSems();
+    }
+
+    function pickNode(c) {
+        nodeDialogTitle.textContent = isStaff ? 'Edit Course Node' : 'Course Details';
+        cId.value = c.id; cYear.value = c.year; syncSems(c.semester);
+        cType.value = c.type || 'LEC'; cCode.value = c.code; cName.value = c.name;
+        cUnits.value = c.units ?? 0; cPrereq.value = c.prerequisite || 'None';
+        delBtn.style.display = isStaff ? 'inline-block' : 'none';
+        courseNodeDialog.showModal();
+    }
+
+    function newNode(y, sem) {
+        if (!isStaff) return;
+        nodeDialogTitle.textContent = 'Add Course Node';
+        cId.value = ''; cYear.value = y; syncSems(sem);
+        cType.value = 'LEC'; cUnits.value = 3; cCode.value = ''; cName.value = ''; cPrereq.value = 'None';
+        delBtn.style.display = 'none';
+        courseNodeDialog.showModal();
+    }
+
+    async function saveNode(e) {
+        e.preventDefault();
+        if (!isStaff) return;
+        const course = {
+            year: Number(cYear.value), semester: cSem.value,
+            type: cType.value, code: cCode.value.trim().toUpperCase(), name: cName.value.trim(),
+            units: Number(cUnits.value), prerequisite: cPrereq.value.trim() || 'None'
+        };
+        const url = `/api/programs/${encodeURIComponent(progPicker.value)}/courses`;
+        showCourseError();
+        try {
+            await PadayonApi.request(cId.value ? `${url}/${cId.value}` : url, {
+                method: cId.value ? 'PUT' : 'POST',
+                body: JSON.stringify(course)
+            });
+        } catch (error) {
+            showCourseError(error.message);
+            return;
+        }
+        courseNodeDialog.close();
+        await renderMap();
+    }
+
+    async function delNode() {
+        if (!isStaff) return;
+        showCourseError();
+        try {
+            await PadayonApi.request(
+                `/api/programs/${encodeURIComponent(progPicker.value)}/courses/${cId.value}`,
+                { method: 'DELETE' }
+            );
+        } catch (error) {
+            showCourseError(error.message);
+            return;
+        }
+        courseNodeDialog.close();
+        await renderMap();
+    }
+
+    async function initializeBuilder() {
+        if (isStaff) {
+            progPicker.value = params.get('program') || 'BSCS';
+        } else {
+            try {
+                const profile = await PadayonApi.request('/api/portal/me');
+                progPicker.value = profile.programCode;
+                progPicker.disabled = true;
+                document.querySelectorAll('#courseNodeDialog input, #courseNodeDialog select')
+                    .forEach(element => element.disabled = true);
+                saveNodeBtn.style.display = 'none';
+            } catch (error) {
+                showCourseError(error.message);
+                return;
+            }
+        }
+        await renderMap();
+    }
+
+    initializeBuilder();
+</script>
+}

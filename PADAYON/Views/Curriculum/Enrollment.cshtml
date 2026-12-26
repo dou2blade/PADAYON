@@ -1,0 +1,88 @@
+@{ ViewData["Title"] = "Enrollment"; }
+
+<div class="dash-header">
+    <h1>COURSE ENROLLMENT</h1>
+</div>
+<p id="enrollStatusBanner" class="enroll-banner"></p>
+<div id="enrollConfirmBar" class="enroll-confirm-bar"></div>
+<div id="enrollCoursesList" class="curriculum-list"></div>
+
+@section Scripts {
+<script>
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+
+    async function renderEnrollment() {
+        try {
+            const data = await PadayonApi.request('/api/portal/enrollment');
+            const { semester, schoolYear, enrollmentOpen } = data.term;
+            const isLocked = data.isConfirmed;
+            const canInteract = enrollmentOpen && !isLocked;
+
+            enrollStatusBanner.textContent = !enrollmentOpen
+                ? `Enrollment period is currently CLOSED (${semester} SY ${schoolYear}). View-only mode.`
+                : (isLocked
+                    ? `Enrollment is CONFIRMED and LOCKED for ${semester} SY ${schoolYear}.`
+                    : `Enrollment period is OPEN for ${semester} SY ${schoolYear}.`);
+
+            enrollConfirmBar.innerHTML = canInteract
+                ? '<button id="confirmEnrollmentButton" class="btn-profile-primary" type="button">Confirm &amp; Lock Enrolled Courses</button>'
+                : '';
+
+            const courses = data.courses.filter(course =>
+                course.status === 'ELIGIBLE' || course.isEnrolled);
+            enrollCoursesList.innerHTML = courses.map(course => {
+                const action = canInteract
+                    ? `<button type="button" class="${course.isEnrolled ? 'btn-profile-secondary' : 'btn-profile-primary'} enrollment-action-button" data-course="${escapeHtml(course.code)}" data-enroll="${!course.isEnrolled}">${course.isEnrolled ? 'Drop' : 'Enroll'}</button>`
+                    : '';
+                return `<div class="course-item">
+                    <div>
+                        <strong>${escapeHtml(course.code)} - ${escapeHtml(course.name)}</strong>
+                        <small>Year ${course.year} • ${escapeHtml(course.semester)} • Prereq: ${escapeHtml(course.prerequisite || 'None')} • ${escapeHtml(course.reason)}</small>
+                    </div>
+                    <div class="course-actions">
+                        <span class="course-status">${escapeHtml(course.status)}</span>
+                        ${action}
+                    </div>
+                </div>`;
+            }).join('') || '<p>No eligible courses are available.</p>';
+
+            enrollCoursesList.querySelectorAll('button[data-course]').forEach(button => {
+                button.addEventListener('click', () => toggleCourse(
+                    button.dataset.course, button.dataset.enroll === 'true'));
+            });
+            document.getElementById('confirmEnrollmentButton')
+                ?.addEventListener('click', confirmEnrollment);
+        } catch (error) {
+            enrollStatusBanner.textContent = error.message;
+            enrollConfirmBar.replaceChildren();
+            enrollCoursesList.replaceChildren();
+        }
+    }
+
+    async function toggleCourse(courseCode, enroll) {
+        try {
+            await PadayonApi.request('/api/portal/enrollment', {
+                method: 'PUT',
+                body: JSON.stringify({ courseCode, enroll })
+            });
+            await renderEnrollment();
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    async function confirmEnrollment() {
+        if (!confirm('Once confirmed, you cannot change your enrolled courses. Proceed?')) return;
+        try {
+            await PadayonApi.request('/api/portal/enrollment/confirm', { method: 'POST' });
+            await renderEnrollment();
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    renderEnrollment();
+</script>
+}
